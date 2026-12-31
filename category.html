@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tech Rescue — Category Files</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#f4f6f9;margin:0;padding:24px;color:#111}
+    .wrap{max-width:860px;margin:0 auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.06)}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+    .btn{padding:8px 14px;border-radius:8px;border:1px solid #d0d7de;background:#fff;color:#111;text-decoration:none;font-weight:600}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:10px}
+    .open{background:#0f172a;color:#fff;border:none;padding:8px 14px;border-radius:8px;text-decoration:none}
+    .empty{padding:24px;text-align:center;color:#555}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h2 id="title" style="margin:0">Files</h2>
+      <a class="btn" href="index.html">← തിരിച്ചു പോവുക</a>
+    </div>
+    <div id="list">ലോഡ് ചെയ്യുന്നു...</div>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const cat = (params.get("cat") || "").trim().toLowerCase();
+    const label = params.get("name") || cat || "All Files";
+    document.getElementById("title").textContent = label;
+
+    const norm = v => String(v || "").trim().toLowerCase();
+
+    fetch("materials.json?v=" + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        const items = Array.isArray(data) ? data : (data.files || data.materials || []);
+        const filtered = cat
+          ? items.filter(x => [x.category, x.section, x.folder, x.cat].some(f => norm(f) === cat || norm(f).includes(cat)))
+          : items;
+
+        const list = document.getElementById("list");
+        if (!filtered.length) {
+          list.innerHTML = '<div class="empty">ഈ സെക്ഷനിൽ ഫയലുകൾ ഒന്നും കണ്ടെത്തിയില്ല.</div>';
+          return;
+        }
+        list.innerHTML = filtered.map(f => {
+          const name = f.title || f.name || f.file || "File";
+          const url = f.url || f.path || f.src || "#";
+          return `<div class="item"><div><strong>${name}</strong><div style="font-size:12px;color:#666">${url}</div></div><a class="open" href="${url}" target="_blank" rel="noopener">Open</a></div>`;
+        }).join("");
+      })
+      .catch(() => {
+        document.getElementById("list").innerHTML = '<div class="empty">materials.json വായിക്കാൻ കഴിഞ്ഞില്ല.</div>';
+      });
+  </script>
+</body>
+</html>
