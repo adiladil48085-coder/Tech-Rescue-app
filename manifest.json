@@ -1,0 +1,19 @@
+{
+  "name": "TECH RESCUE",
+  "short_name": "Tech Rescue",
+  "description": "Desktop Teaching & Content Management System for Mobile Phone Repairing and Chip-Level Training",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#06b6d4",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icons/tr-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

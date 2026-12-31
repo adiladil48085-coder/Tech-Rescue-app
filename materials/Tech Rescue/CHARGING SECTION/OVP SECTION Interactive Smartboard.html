@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tech Rescue — CHARGING OVP SECTION Interactive Smartboard</title>
+<style>
+  :root {
+    --bg-a: #0b1b36;
+    --bg-b: #11284d;
+    --grid-line: rgba(130, 175, 255, 0.08);
+    --grid-major: rgba(130, 175, 255, 0.16);
+    --frame-border: rgba(100, 165, 255, 0.28);
+    --glass-bg: rgba(8, 19, 38, 0.88);
+    --glass-border: rgba(120, 175, 255, 0.24);
+    --text-main: #f0f6ff;
+    --text-dim: #9bb4d6;
+    --accent: #38bdf8;
+    --power-red: #ff3b4d;
+    --sense-blue: #3b82f6;
+    --gnd-green: #22c55e;
+    --gnd-mag: #d946ef;
+    --nc-yellow: #facc15;
+    --tp-gold: #fbbf24;
+    --panel-bg: rgba(10, 22, 42, 0.96);
+    --btn-bg: rgba(255, 255, 255, 0.07);
+    --btn-hover: rgba(56, 189, 248, 0.22);
+    --btn-active: #0284c7;
+    --font-ui: "Segoe UI", -apple-system, BlinkMacSystemFont, "Roboto", "Noto Sans Malayalam", sans-serif;
+    --font-mono: "Consolas", "Courier New", ui-monospace, monospace;
+  }
+
+  body.theme-black {
+    --bg-a: #0a0c10;
+    --bg-b: #151820;
+    --grid-line: rgba(255, 255, 255, 0.05);
+    --grid-major: rgba(255, 255, 255, 0.11);
+    --frame-border: rgba(255, 255, 255, 0.18);
+    --glass-bg: rgba(12, 15, 21, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --panel-bg: rgba(14, 17, 23, 0.96);
+    --text-dim: #a1a8b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: var(--font-ui); color: var(--text-main);
+    background: radial-gradient(circle at 50% 38%, var(--bg-b), var(--bg-a) 80%);
+  }
+
+  .app { display: flex; flex-direction: column; width: 100vw; height: 100vh; overflow: hidden; position: relative; }
+
+  /* TOP HEADER */
+  header.topbar {
+    height: 56px; min-height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; background: var(--glass-bg);
+    backdrop-filter: blur(12px); border-bottom: 1px solid var(--glass-border);
+    z-index: 40; gap: 10px;
+  }
+  .brand-stack { display: flex; flex-direction: column; justify-content: center; line-height: 1.12; min-width: 0; }
+  .brand-main { font-size: 18px; font-weight: 800; letter-spacing: 0.4px; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--power-red); box-shadow: 0 0 10px var(--power-red); flex-shrink: 0; }
+  .brand-sub-row { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: nowrap; }
+  .brand-sub { font-size: 11.5px; color: var(--text-dim); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.5px; }
+  .step-badge {
+    font-size: 10.5px; font-weight: 800; font-family: var(--font-mono);
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #7dd3fc; letter-spacing: 0.6px; white-space: nowrap;
+  }
+
+  .header-controls { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .pill-btn {
+    height: 32px; padding: 0 9px; border-radius: 8px;
+    border: 1px solid var(--glass-border); background: var(--btn-bg); color: var(--text-main);
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .pill-btn:hover { background: var(--btn-hover); border-color: rgba(56, 189, 248, 0.55); }
+  .pill-btn.active { background: var(--btn-active); border-color: #38bdf8; color: #fff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+  .pill-btn .kbd { font-family: var(--font-mono); font-size: 10px; opacity: 0.78; background: rgba(0, 0, 0, 0.32); padding: 1px 4px; border-radius: 4px; }
+
+  /* STAGE */
+  main.stage { flex: 1; width: 100%; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  svg#pcb-svg { width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .trace-base { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.25s ease; }
+  .trace-flow {
+    fill: none; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 16 12; animation: flowDash 0.85s linear infinite; pointer-events: none;
+  }
+  .trace-flow.pulse { stroke-dasharray: 10 10; animation-duration: 0.65s; }
+  @keyframes flowDash { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+  @keyframes radarPulse { 0% { transform: scale(1); opacity: 0.92; } 100% { transform: scale(2.15); opacity: 0; } }
+  .radar-ring { transform-box: fill-box; transform-origin: center; animation: radarPulse 1.35s ease-out infinite; }
+
+  .pcb-comp { cursor: pointer; transition: filter 0.2s ease, opacity 0.25s ease; }
+  .pcb-comp:hover { filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.85)); }
+  .pcb-comp.dimmed { opacity: 0.38; }
+  .pcb-comp.active { opacity: 1; filter: drop-shadow(0 0 16px rgba(255, 195, 70, 0.72)); }
+
+  .trace-group { cursor: pointer; }
+  .trace-group.dimmed { opacity: 0.14; }
+  .trace-group.active { opacity: 1; }
+  .trace-group.cut-line { opacity: 0.22 !important; stroke-dasharray: 6 10 !important; }
+
+  .tp-node { cursor: pointer; }
+  .tp-node:hover .tp-ring { stroke: #fff; stroke-width: 3; }
+
+  /* Floating TP Popover */
+  #tp-popover {
+    position: fixed; min-width: 245px; max-width: 320px;
+    background: var(--panel-bg); border: 1px solid rgba(251, 191, 36, 0.65);
+    border-radius: 12px; padding: 12px 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58); z-index: 90; display: none;
+  }
+  #tp-popover h4 { font-size: 13px; color: #fde68a; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  #tp-popover .pop-row { font-size: 11.5px; color: var(--text-main); display: flex; justify-content: space-between; margin: 4px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 3px; gap: 10px; }
+  #tp-popover .pop-row span:first-child { color: var(--text-dim); }
+  #tp-popover .pop-close { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 15px; }
+
+  /* BOTTOM DOCK */
+  footer.dock {
+    height: 56px; min-height: 56px; position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; background: var(--glass-bg); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--glass-border); z-index: 40; gap: 8px;
+  }
+  .progress-track { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgba(255, 255, 255, 0.08); }
+  .progress-fill { height: 100%; width: 14.28%; background: linear-gradient(90deg, #ff3b4d, #f59e0b, #3b82f6, #22c55e, #d946ef); transition: width 0.3s ease; box-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
+  .dock-group { display: flex; align-items: center; gap: 5px; }
+  .step-dots { display: flex; align-items: center; gap: 5px; margin: 0 4px; }
+  .step-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); border: none; cursor: pointer; transition: all 0.2s; }
+  .step-dot.done { background: #38bdf8; opacity: 0.75; }
+  .step-dot.active { background: #ff3b4d; transform: scale(1.28); box-shadow: 0 0 8px #ff3b4d; }
+  .step-counter { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim); margin: 0 3px; }
+  .complete-btn { background: linear-gradient(135deg, #059669, #10b981); border-color: #34d399; color: #fff; }
+  .complete-btn.active { background: linear-gradient(135deg, #d97706, #f59e0b); border-color: #fde68a; box-shadow: 0 0 14px rgba(245, 158, 11, 0.55); }
+  .speed-sel { height: 30px; border-radius: 7px; border: 1px solid var(--glass-border); background: rgba(15, 28, 52, 0.92); color: var(--text-main); font-size: 11px; padding: 0 5px; cursor: pointer; }
+  .layer-chip { height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: var(--text-dim); font-size: 10.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .layer-chip .sw { width: 7px; height: 7px; border-radius: 50%; }
+  .layer-chip.on { color: #fff; border-color: rgba(255,255,255,0.38); background: rgba(255,255,255,0.12); }
+
+  /* RIGHT SLIDE-OVER TEACHING DRAWER */
+  aside#notes-drawer {
+    position: fixed; top: 56px; right: 0; bottom: 56px; width: 380px; max-width: 92vw;
+    background: var(--panel-bg); backdrop-filter: blur(14px);
+    border-left: 1px solid var(--glass-border); box-shadow: -10px 0 32px rgba(0, 0, 0, 0.5);
+    transform: translateX(102%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 50; display: flex; flex-direction: column; overflow: hidden;
+  }
+  aside#notes-drawer.open { transform: translateX(0); }
+  .drawer-head { padding: 13px 16px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center; }
+  .drawer-head h3 { font-size: 14px; font-weight: 800; color: #7dd3fc; }
+  .drawer-body { padding: 13px 15px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; user-select: text; }
+  .info-card { background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 10px; padding: 10px 12px; }
+  .info-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-dim); margin-bottom: 4px; }
+  .info-val { font-size: 13.5px; font-weight: 700; color: #fff; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .badge-cat { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+  .explain-text { font-size: 12.8px; line-height: 1.56; color: #e2e8f0; }
+  .fault-card { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.09); }
+  .fault-card .info-label { color: #fcd34d; }
+
+  /* DRAGGABLE FLOATING WINDOWS */
+  .float-win { position: fixed; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62); z-index: 60; display: none; overflow: hidden; }
+  .float-win.open { display: flex; flex-direction: column; }
+  .float-head { padding: 8px 11px; background: rgba(255, 255, 255, 0.06); border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; justify-content: space-between; cursor: grab; font-size: 12px; font-weight: 700; color: #e2e8f0; }
+  .float-head:active { cursor: grabbing; }
+  .win-close { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 4px; }
+  .win-close:hover { color: #fff; }
+
+  /* TOOLBOX */
+  #toolbox-win { top: 70px; left: 14px; width: 262px; }
+  .tb-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .tb-sec-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-dim); margin-bottom: 4px; }
+  .tb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .tb-btn { padding: 7px 4px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #e2e8f0; font-size: 10.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .tb-btn:hover { background: rgba(56, 189, 248, 0.18); }
+  .tb-btn.active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+  .tb-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); }
+  .tb-smd-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .smd-btn { padding: 6px 2px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #fff; cursor: pointer; font-size: 9.5px; font-weight: 700; text-align: center; }
+  .smd-btn:hover { border-color: #38bdf8; background: rgba(56,189,248,0.16); }
+
+  /* FLUKE 101 DMM */
+  #dmm-win { top: 76px; right: 18px; width: 236px; border-color: rgba(250, 204, 21, 0.55); }
+  .fluke-body { background: linear-gradient(160deg, #facc15 0%, #eab308 100%); padding: 8px; border-radius: 0 0 11px 11px; }
+  .fluke-face { background: #1e2229; border-radius: 10px; padding: 10px; color: #e5e7eb; box-shadow: inset 0 2px 8px rgba(0,0,0,0.7); }
+  .fluke-brand { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .fluke-brand .f-logo { background: #eab308; color: #111; font-weight: 900; font-size: 10px; padding: 1px 5px; border-radius: 2px; letter-spacing: 0.6px; }
+  .fluke-brand .f-model { font-size: 10px; color: #9ca3af; font-weight: 700; }
+  .dmm-lcd { background: #8fa58d; border: 3px solid #111318; border-radius: 6px; padding: 7px 9px; color: #111a11; font-family: var(--font-mono); transition: background 0.2s, box-shadow 0.2s; }
+  .dmm-lcd.backlight { background: #b8e8a8; box-shadow: 0 0 14px rgba(184, 232, 168, 0.65); }
+  .dmm-lcd-top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; min-height: 12px; }
+  .dmm-lcd-val { font-size: 26px; font-weight: 900; text-align: right; letter-spacing: 1px; line-height: 1.15; }
+  .dmm-lcd-unit { font-size: 11px; font-weight: 800; text-align: right; }
+  .dmm-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 9px 0; }
+  .dmm-pbtn { background: #facc15; color: #111; border: none; border-radius: 5px; font-size: 9px; font-weight: 800; padding: 5px 2px; cursor: pointer; box-shadow: 0 2px 0 #854d0e; }
+  .dmm-pbtn.on { background: #38bdf8; color: #082f49; box-shadow: 0 2px 0 #0369a1; }
+  .dmm-dial-wrap { display: flex; flex-direction: column; align-items: center; margin: 6px 0 10px; }
+  .dmm-modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; width: 100%; margin-top: 6px; }
+  .mode-btn { background: #2f3542; color: #cbd5e1; border: 1px solid #475569; border-radius: 4px; font-size: 9px; font-weight: 700; padding: 4px 1px; cursor: pointer; }
+  .mode-btn.active { background: #eab308; color: #111; border-color: #fde047; }
+  .dmm-jacks { display: flex; justify-content: space-around; margin-top: 6px; }
+  .dmm-jack { text-align: center; font-size: 9px; font-weight: 800; color: #cbd5e1; }
+  .jack-hole { width: 22px; height: 22px; border-radius: 50%; margin: 2px auto 0; border: 3px solid #6b7280; background: #090b0f; }
+  .jack-hole.red { border-color: #ef4444; }
+  .jack-hole.blk { border-color: #9ca3af; }
+  .dmm-manual-box { margin-top: 8px; padding-top: 6px; border-top: 1px solid #334155; display: flex; flex-direction: column; gap: 5px; font-size: 10px; }
+  .dmm-manual-inputs { display: none; gap: 4px; }
+  .dmm-manual-inputs.show { display: flex; }
+  .dmm-manual-inputs input, .dmm-manual-inputs select { background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 4px; padding: 3px 5px; font-size: 11px; }
+  .dmm-manual-inputs input { width: 100%; font-family: var(--font-mono); }
+
+  /* MINI DSO */
+  #dso-win { bottom: 68px; right: 18px; width: 324px; border-color: rgba(56, 189, 248, 0.55); }
+  .dso-body { background: #1a1f28; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  canvas#dso-canvas { width: 100%; height: 152px; background: #04101c; border: 2px solid #334155; border-radius: 6px; display: block; }
+  .dso-readout { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: #67e8f9; background: #0b1523; padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(56,189,248,0.28); }
+  .dso-ctrls { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+  .dso-btn { background: #273244; color: #e2e8f0; border: 1px solid #475569; border-radius: 5px; font-size: 10.5px; font-weight: 700; padding: 5px 8px; cursor: pointer; }
+  .dso-btn.active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+
+  /* Selection bar for placed SMD */
+  #sel-bar {
+    position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+    background: var(--panel-bg); border: 1px solid #38bdf8;
+    border-radius: 999px; padding: 5px 12px; display: none; align-items: center; gap: 8px;
+    z-index: 65; box-shadow: 0 8px 24px rgba(0,0,0,0.5); font-size: 11.5px;
+  }
+  #sel-bar.show { display: flex; }
+  #sel-bar button { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; font-weight: 700; }
+  #sel-bar button:hover { background: #0284c7; }
+
+  /* Inline Text Modal */
+  #text-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 120; display: none; align-items: center; justify-content: center; }
+  #text-modal.open { display: flex; }
+  .modal-card { background: var(--panel-bg); border: 1px solid #38bdf8; border-radius: 12px; padding: 16px; width: 320px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 18px 46px rgba(0,0,0,0.65); }
+  .modal-card input { background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 8px 10px; font-size: 13px; outline: none; user-select: text; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand-stack">
+      <div class="brand-main"><span class="brand-dot"></span>Tech Rescue</div>
+      <div class="brand-sub-row">
+        <span class="brand-sub">CHARGING OVP SECTION</span>
+        <span class="step-badge" id="hdr-step-badge">STEP 01 / 07</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <button class="pill-btn" id="btn-theme">🎨 Navy</button>
+      <button class="pill-btn" id="btn-lang">EN</button>
+      <button class="pill-btn active" id="btn-sound">🔊 SFX</button>
+      <button class="pill-btn" id="btn-toolbox">🛠 Toolbox <span class="kbd">T</span></button>
+      <button class="pill-btn" id="btn-dmm">📟 Multimeter <span class="kbd">M</span></button>
+      <button class="pill-btn" id="btn-dso">📈 DSO <span class="kbd">O</span></button>
+      <button class="pill-btn" id="btn-notes">📝 Notes <span class="kbd">I</span></button>
+      <button class="pill-btn" id="btn-fs">⛶ <span class="kbd">F</span></button>
+    </div>
+  </header>
+
+  <!-- MAIN PCB STAGE -->
+  <main class="stage" id="stage">
+    <svg id="pcb-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id="grid-sm" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 32 0 L 0 0 0 32" fill="none" stroke="var(--grid-line)" stroke-width="1"/>
+        </pattern>
+        <pattern id="grid-lg" width="160" height="160" patternUnits="userSpaceOnUse">
+          <rect width="160" height="160" fill="url(#grid-sm)"/>
+          <path d="M 160 0 L 0 0 0 160" fill="none" stroke="var(--grid-major)" stroke-width="1.3"/>
+        </pattern>
+        <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-blue" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-green" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-mag" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="ic-body" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#222731"/>
+          <stop offset="50%" stop-color="#14181f"/>
+          <stop offset="100%" stop-color="#0b0d12"/>
+        </linearGradient>
+        <linearGradient id="gold-pin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fde68a"/>
+          <stop offset="50%" stop-color="#d97706"/>
+          <stop offset="100%" stop-color="#92400e"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Engineering Blueprint Background -->
+      <rect x="0" y="0" width="1920" height="1080" fill="url(#grid-lg)"/>
+      <rect x="20" y="18" width="1880" height="1044" rx="16" fill="none" stroke="var(--frame-border)" stroke-width="2"/>
+      <rect x="32" y="30" width="1856" height="1020" rx="10" fill="none" stroke="var(--frame-border)" stroke-width="0.8" stroke-dasharray="10 8"/>
+
+      <!-- Title Banner on Canvas -->
+      <g transform="translate(960, 86)" text-anchor="middle">
+        <text x="0" y="0" font-size="44" font-weight="800" fill="#f1f5f9" letter-spacing="2.2" style="font-family: Georgia, 'Times New Roman', serif;">CHARGING OVP SECTION</text>
+        <text x="0" y="28" font-size="13.5" font-weight="700" fill="#7dd3fc" letter-spacing="3">VBUS 5.0V INPUT • FILTER CAPS • R 1M / 130K OVLO DIVIDER • 12-BALL OVP IC • VBUS USB OVP</text>
+      </g>
+
+      <!-- ==================== LAYER: POWER ==================== -->
+      <g id="layer-power">
+        <!-- Step 01: Primary VBUS Input from FPC Connector -> Branch 1 (TP) -->
+        <g class="trace-group" data-step="1" id="trace-1" data-line="1">
+          <path d="M 206 238 L 690 238" class="trace-base" stroke="#7f1d1d" stroke-width="11"/>
+          <path d="M 206 238 L 690 238" class="trace-base" stroke="#ff3b4d" stroke-width="5.5" filter="url(#glow-red)"/>
+          <path d="M 206 238 L 690 238" class="trace-flow" stroke="#fecaca" stroke-width="2.5"/>
+          <!-- Branch 1 down to gold TP -->
+          <path d="M 332 238 L 332 325" class="trace-base" stroke="#7f1d1d" stroke-width="9"/>
+          <path d="M 332 238 L 332 325" class="trace-base" stroke="#ff3b4d" stroke-width="4.5" filter="url(#glow-red)"/>
+          <circle cx="332" cy="238" r="6.5" fill="#ff3b4d"/>
+        </g>
+
+        <!-- Step 02: Branch 2 (33 pf) & Branch 3 (1 uf / 25v) -->
+        <g class="trace-group" data-step="2" id="trace-2" data-line="2">
+          <!-- Branch 2 down to 33 pF cap -->
+          <path d="M 510 238 L 510 385" class="trace-base" stroke="#ff3b4d" stroke-width="5" filter="url(#glow-red)"/>
+          <circle cx="510" cy="238" r="6.5" fill="#ff3b4d"/>
+          <!-- Branch 3 down to main VBUS bus & 1 uF / 25V cap -->
+          <path d="M 690 238 L 690 680" class="trace-base" stroke="#7f1d1d" stroke-width="10"/>
+          <path d="M 690 238 L 690 680" class="trace-base" stroke="#ff3b4d" stroke-width="5" filter="url(#glow-red)"/>
+          <path d="M 690 238 L 690 680" class="trace-flow" stroke="#fecaca" stroke-width="2.4"/>
+          <circle cx="690" cy="238" r="6.5" fill="#ff3b4d"/>
+        </g>
+
+        <!-- Step 03: OVP Divider R 1M & R 130K -->
+        <g class="trace-group" data-step="3" id="trace-3" data-line="3">
+          <path d="M 690 480 L 960 480 L 960 540" class="trace-base" stroke="#7f1d1d" stroke-width="9"/>
+          <path d="M 690 480 L 960 480 L 960 540" class="trace-base" stroke="#ff3b4d" stroke-width="4.5" filter="url(#glow-red)"/>
+          <path d="M 690 480 L 960 480 L 960 540" class="trace-flow" stroke="#fecaca" stroke-width="2.2"/>
+          <circle cx="690" cy="480" r="7" fill="#ff3b4d"/>
+          <circle cx="960" cy="480" r="7" fill="#ff3b4d"/>
+          <!-- Midpoint between R 1M and R 130K -->
+          <path d="M 960 638 L 960 688" class="trace-base" stroke="#ff3b4d" stroke-width="4.5"/>
+          <circle cx="960" cy="662" r="6.5" fill="#3b82f6" stroke="#dbeafe" stroke-width="1.8"/>
+        </g>
+
+        <!-- Step 05: Main Red VBUS to OVP IC C2 + internal bridge to C3 & B3 -->
+        <g class="trace-group" data-step="5" id="trace-5" data-line="5">
+          <path d="M 960 480 L 1166 480" class="trace-base" stroke="#7f1d1d" stroke-width="11"/>
+          <path d="M 960 480 L 1166 480" class="trace-base" stroke="#ff3b4d" stroke-width="5.5" filter="url(#glow-red)"/>
+          <path d="M 960 480 L 1166 480" class="trace-flow" stroke="#fecaca" stroke-width="2.5"/>
+        </g>
+
+        <!-- Step 07: Output red trace A2 -> VBUS USB OVP -->
+        <g class="trace-group" data-step="7" id="trace-7" data-line="7">
+          <path d="M 1424 480 L 1715 480 L 1715 352" class="trace-base" stroke="#7f1d1d" stroke-width="11"/>
+          <path d="M 1424 480 L 1715 480 L 1715 352" class="trace-base" stroke="#ff3b4d" stroke-width="5.5" filter="url(#glow-red)"/>
+          <path d="M 1424 480 L 1715 480 L 1715 352" class="trace-flow" stroke="#fecaca" stroke-width="2.5"/>
+          <polygon points="1715,342 1704,364 1726,364" fill="#ff3b4d"/>
+          <!-- VBUS USB OVP Badge -->
+          <rect x="1592" y="274" width="246" height="58" rx="10" fill="#dc2626" stroke="#fecaca" stroke-width="2.5"/>
+          <text x="1715" y="311" text-anchor="middle" font-size="24" font-weight="900" fill="#fff" font-family="var(--font-mono)">VBUS USB OVP</text>
+        </g>
+      </g>
+
+      <!-- ==================== LAYER: DATA / SENSE (OVLO Blue Feedback) ==================== -->
+      <g id="layer-data">
+        <!-- Step 04: Blue OVLO Sense Feedback (Midpoint R1M/R130K -> OVP Pin C1) -->
+        <g class="trace-group" data-step="4" id="trace-4" data-line="4">
+          <path d="M 960 662 L 828 662 L 828 386 L 1166 386" class="trace-base" stroke="#1e3a8a" stroke-width="8"/>
+          <path d="M 960 662 L 828 662 L 828 386 L 1166 386" class="trace-base" stroke="#3b82f6" stroke-width="4" filter="url(#glow-blue)"/>
+          <path d="M 960 662 L 828 662 L 828 386 L 1166 386" class="trace-flow pulse" stroke="#bfdbfe" stroke-width="2.2"/>
+          <text x="828" y="368" text-anchor="middle" font-size="14" font-weight="800" fill="#93c5fd" font-family="var(--font-mono)">OVLO SENSE</text>
+        </g>
+      </g>
+
+      <!-- ==================== LAYER: GROUND & NC ==================== -->
+      <g id="layer-gnd-paths">
+        <!-- Cap 33 pF GND -->
+        <g class="trace-group" data-step="2">
+          <path d="M 510 482 L 510 538" class="trace-base" stroke="#94a3b8" stroke-width="4"/>
+          <g transform="translate(510,538)" stroke="#cbd5e1" stroke-width="2.8">
+            <line x1="-22" y1="0" x2="22" y2="0"/><line x1="-14" y1="9" x2="14" y2="9"/><line x1="-6" y1="18" x2="6" y2="18"/>
+          </g>
+        </g>
+        <!-- Cap 1 uF / 25V GND -->
+        <g class="trace-group" data-step="2">
+          <path d="M 690 778 L 690 834" class="trace-base" stroke="#94a3b8" stroke-width="4"/>
+          <g transform="translate(690,834)" stroke="#cbd5e1" stroke-width="2.8">
+            <line x1="-22" y1="0" x2="22" y2="0"/><line x1="-14" y1="9" x2="14" y2="9"/><line x1="-6" y1="18" x2="6" y2="18"/>
+          </g>
+        </g>
+        <!-- R 130K GND -->
+        <g class="trace-group" data-step="3">
+          <path d="M 960 786 L 960 834" class="trace-base" stroke="#94a3b8" stroke-width="4"/>
+          <g transform="translate(960,834)" stroke="#cbd5e1" stroke-width="2.8">
+            <line x1="-22" y1="0" x2="22" y2="0"/><line x1="-14" y1="9" x2="14" y2="9"/><line x1="-6" y1="18" x2="6" y2="18"/>
+          </g>
+        </g>
+
+        <!-- Step 06: B1 (NC yellow), A1 (GND green), C4/B4/A4 (GND magenta) -->
+        <g class="trace-group" data-step="6" id="trace-6" data-line="6">
+          <!-- B1 -> NC badge (yellow) -->
+          <path d="M 1295 348 L 1295 278" class="trace-base" stroke="#facc15" stroke-width="4.5"/>
+          <circle cx="1295" cy="242" r="36" fill="#0f172a" stroke="#facc15" stroke-width="3"/>
+          <text x="1295" y="250" text-anchor="middle" font-size="22" font-weight="900" fill="#fde047">NC</text>
+
+          <!-- A1 -> GND (green) -->
+          <path d="M 1384 348 L 1384 274 L 1445 274" class="trace-base" stroke="#22c55e" stroke-width="4.5" filter="url(#glow-green)"/>
+          <g transform="translate(1445,274)" stroke="#4ade80" stroke-width="3">
+            <line x1="0" y1="-18" x2="0" y2="18"/><line x1="9" y1="-12" x2="9" y2="12"/><line x1="18" y1="-6" x2="18" y2="6"/>
+          </g>
+
+          <!-- C4, B4, A4 bridged -> GND (magenta) -->
+          <path d="M 1206 668 L 1384 668" class="trace-base" stroke="#d946ef" stroke-width="6" filter="url(#glow-mag)"/>
+          <path d="M 1295 706 L 1295 796" class="trace-base" stroke="#d946ef" stroke-width="5" filter="url(#glow-mag)"/>
+          <g transform="translate(1295,796)" stroke="#e879f9" stroke-width="3">
+            <line x1="-24" y1="0" x2="24" y2="0"/><line x1="-15" y1="9" x2="15" y2="9"/><line x1="-7" y1="18" x2="7" y2="18"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- ==================== LAYER: COMPONENTS (1:1 FROM image_58b86f.jpg) ==================== -->
+      <g id="layer-components">
+        <!-- 1. Vertical Dual-Row Gold-Pin FPC/BTB Charging Connector -->
+        <g class="pcb-comp" data-step="1" id="comp-fpc" transform="translate(92, 186)">
+          <rect width="114" height="752" rx="14" fill="#181c24" stroke="#64748b" stroke-width="3"/>
+          <rect x="12" y="14" width="90" height="724" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.8"/>
+          <!-- Top & bottom gold brackets -->
+          <rect x="24" y="6" width="66" height="14" rx="3" fill="url(#gold-pin)"/>
+          <rect x="24" y="732" width="66" height="14" rx="3" fill="url(#gold-pin)"/>
+          <!-- Dual column gold pins -->
+          <g fill="url(#gold-pin)">
+            <rect x="4" y="42" width="18" height="10" rx="2"/><rect x="92" y="42" width="18" height="10" rx="2"/>
+            <rect x="4" y="72" width="18" height="10" rx="2"/><rect x="92" y="72" width="18" height="10" rx="2"/>
+            <rect x="4" y="102" width="18" height="10" rx="2"/><rect x="92" y="102" width="18" height="10" rx="2"/>
+            <rect x="4" y="132" width="18" height="10" rx="2"/><rect x="92" y="132" width="18" height="10" rx="2"/>
+            <rect x="4" y="162" width="18" height="10" rx="2"/><rect x="92" y="162" width="18" height="10" rx="2"/>
+            <rect x="4" y="192" width="18" height="10" rx="2"/><rect x="92" y="192" width="18" height="10" rx="2"/>
+            <rect x="4" y="222" width="18" height="10" rx="2"/><rect x="92" y="222" width="18" height="10" rx="2"/>
+            <rect x="4" y="252" width="18" height="10" rx="2"/><rect x="92" y="252" width="18" height="10" rx="2"/>
+            <rect x="4" y="282" width="18" height="10" rx="2"/><rect x="92" y="282" width="18" height="10" rx="2"/>
+            <rect x="4" y="312" width="18" height="10" rx="2"/><rect x="92" y="312" width="18" height="10" rx="2"/>
+            <rect x="4" y="342" width="18" height="10" rx="2"/><rect x="92" y="342" width="18" height="10" rx="2"/>
+            <rect x="4" y="372" width="18" height="10" rx="2"/><rect x="92" y="372" width="18" height="10" rx="2"/>
+            <rect x="4" y="402" width="18" height="10" rx="2"/><rect x="92" y="402" width="18" height="10" rx="2"/>
+            <rect x="4" y="432" width="18" height="10" rx="2"/><rect x="92" y="432" width="18" height="10" rx="2"/>
+            <rect x="4" y="462" width="18" height="10" rx="2"/><rect x="92" y="462" width="18" height="10" rx="2"/>
+            <rect x="4" y="492" width="18" height="10" rx="2"/><rect x="92" y="492" width="18" height="10" rx="2"/>
+            <rect x="4" y="522" width="18" height="10" rx="2"/><rect x="92" y="522" width="18" height="10" rx="2"/>
+            <rect x="4" y="552" width="18" height="10" rx="2"/><rect x="92" y="552" width="18" height="10" rx="2"/>
+            <rect x="4" y="582" width="18" height="10" rx="2"/><rect x="92" y="582" width="18" height="10" rx="2"/>
+            <rect x="4" y="612" width="18" height="10" rx="2"/><rect x="92" y="612" width="18" height="10" rx="2"/>
+            <rect x="4" y="642" width="18" height="10" rx="2"/><rect x="92" y="642" width="18" height="10" rx="2"/>
+            <rect x="4" y="672" width="18" height="10" rx="2"/><rect x="92" y="672" width="18" height="10" rx="2"/>
+            <rect x="4" y="702" width="18" height="10" rx="2"/><rect x="92" y="702" width="18" height="10" rx="2"/>
+          </g>
+        </g>
+
+        <!-- 2. Gold circular TP -->
+        <g class="pcb-comp" data-step="1" id="comp-tp-main" transform="translate(332, 355)">
+          <circle r="30" fill="#eab308" stroke="#fef08a" stroke-width="3"/>
+          <text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">TP</text>
+        </g>
+
+        <!-- 3. Cap 33 pf -->
+        <g class="pcb-comp" data-step="2" id="comp-c33" transform="translate(486, 385)">
+          <rect width="48" height="96" rx="6" fill="#eab308" stroke="#0f172a" stroke-width="2.5"/>
+          <rect width="48" height="16" rx="4" fill="#e2e8f0"/><rect y="80" width="48" height="16" rx="4" fill="#e2e8f0"/>
+          <text x="24" y="56" text-anchor="middle" font-size="28" font-weight="900" fill="#111">C</text>
+          <text x="64" y="56" font-size="22" font-weight="800" fill="#fde68a" font-family="var(--font-mono)">33 pf</text>
+        </g>
+
+        <!-- 4. Cap 1 uf / 25v -->
+        <g class="pcb-comp" data-step="2" id="comp-c1u" transform="translate(666, 680)">
+          <rect width="48" height="96" rx="6" fill="#eab308" stroke="#0f172a" stroke-width="2.5"/>
+          <rect width="48" height="16" rx="4" fill="#e2e8f0"/><rect y="80" width="48" height="16" rx="4" fill="#e2e8f0"/>
+          <text x="24" y="56" text-anchor="middle" font-size="28" font-weight="900" fill="#111">C</text>
+          <text x="-16" y="56" text-anchor="end" font-size="22" font-weight="800" fill="#fde68a" font-family="var(--font-mono)">1 uf / 25v</text>
+        </g>
+
+        <!-- 5. Resistor 1M -->
+        <g class="pcb-comp" data-step="3" id="comp-r1m" transform="translate(936, 540)">
+          <rect width="48" height="98" rx="6" fill="#111827" stroke="#64748b" stroke-width="2.5"/>
+          <rect width="48" height="16" rx="4" fill="#e2e8f0"/><rect y="82" width="48" height="16" rx="4" fill="#e2e8f0"/>
+          <text x="24" y="58" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">R</text>
+          <text x="62" y="58" font-size="22" font-weight="800" fill="#e2e8f0" font-family="var(--font-mono)">1M</text>
+        </g>
+
+        <!-- 6. Resistor 130K -->
+        <g class="pcb-comp" data-step="3" id="comp-r130k" transform="translate(936, 688)">
+          <rect width="48" height="98" rx="6" fill="#111827" stroke="#64748b" stroke-width="2.5"/>
+          <rect width="48" height="16" rx="4" fill="#e2e8f0"/><rect y="82" width="48" height="16" rx="4" fill="#e2e8f0"/>
+          <text x="24" y="58" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">R</text>
+          <text x="62" y="58" font-size="22" font-weight="800" fill="#e2e8f0" font-family="var(--font-mono)">130K</text>
+        </g>
+
+        <!-- 7. 12-Ball OVP IC (4 rows x 3 cols BGA) -->
+        <g class="pcb-comp" data-step="5" id="comp-ovp" transform="translate(1148, 336)">
+          <rect width="294" height="388" rx="14" fill="url(#ic-body)" stroke="#64748b" stroke-width="3.2"/>
+          <rect x="8" y="8" width="278" height="372" rx="9" fill="none" stroke="#334155" stroke-width="1.2"/>
+          <circle cx="24" cy="24" r="6" fill="#e2e8f0"/>
+
+          <!-- Internal Red Bridge (C2-B2-A2 & C3-B3-A3) -->
+          <path d="M 58 144 L 236 144" stroke="#ff3b4d" stroke-width="5"/>
+          <path d="M 58 144 L 58 238 L 236 238 L 236 144" fill="none" stroke="#ff3b4d" stroke-width="5"/>
+
+          <!-- Row 1: C1 (blue), B1 (yellow), A1 (green) -->
+          <g transform="translate(58, 50)"><circle r="34" fill="#f8fafc" stroke="#3b82f6" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">C1</text></g>
+          <g transform="translate(147, 50)"><circle r="34" fill="#f8fafc" stroke="#facc15" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">B1</text></g>
+          <g transform="translate(236, 50)"><circle r="34" fill="#f8fafc" stroke="#22c55e" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">A1</text></g>
+
+          <!-- Row 2: C2, B2, A2 (red) -->
+          <g transform="translate(58, 144)"><circle r="34" fill="#f8fafc" stroke="#ff3b4d" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">C2</text></g>
+          <g transform="translate(147, 144)"><circle r="34" fill="#f8fafc" stroke="#ff3b4d" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">B2</text></g>
+          <g transform="translate(236, 144)"><circle r="34" fill="#f8fafc" stroke="#ff3b4d" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">A2</text></g>
+
+          <!-- Row 3: C3, B3, A3 (red) -->
+          <g transform="translate(58, 238)"><circle r="34" fill="#f8fafc" stroke="#ff3b4d" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">C3</text></g>
+          <g transform="translate(147, 238)"><circle r="34" fill="#f8fafc" stroke="#ff3b4d" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">B3</text></g>
+          <g transform="translate(236, 238)"><circle r="34" fill="#f8fafc" stroke="#ff3b4d" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">A3</text></g>
+
+          <!-- Row 4: C4, B4, A4 (magenta) -->
+          <g transform="translate(58, 332)"><circle r="34" fill="#f8fafc" stroke="#d946ef" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">C4</text></g>
+          <g transform="translate(147, 332)"><circle r="34" fill="#f8fafc" stroke="#d946ef" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">B4</text></g>
+          <g transform="translate(236, 332)"><circle r="34" fill="#f8fafc" stroke="#d946ef" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">A4</text></g>
+        </g>
+      </g>
+
+      <!-- TEMPORARY COMMON GND POLE -->
+      <g id="layer-gnd" style="display:none;">
+        <g class="tp-node" id="common-gnd-pole" transform="translate(1660, 880)">
+          <circle cx="0" cy="0" r="30" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <circle cx="0" cy="0" r="14" fill="#0f172a" stroke="#fbbf24" stroke-width="3"/>
+          <line x1="-12" y1="36" x2="12" y2="36" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="-8" y1="42" x2="8" y2="42" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="-4" y1="48" x2="4" y2="48" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="0" y1="14" x2="0" y2="36" stroke="#38bdf8" stroke-width="2.5"/>
+          <text x="0" y="-38" text-anchor="middle" font-size="14" font-weight="800" fill="#7dd3fc">COMMON GND</text>
+        </g>
+      </g>
+
+      <!-- DUAL TEST POINTS & ON-PCB BADGES -->
+      <g id="layer-tps"></g>
+      <g id="layer-badges"></g>
+
+      <!-- USER LAYERS -->
+      <g id="layer-draw"></g>
+      <g id="layer-wires"></g>
+      <g id="layer-placed-smd"></g>
+      <g id="layer-texts"></g>
+
+      <!-- PROBE LEADS & FINE-TIP NEEDLE PROBES -->
+      <g id="layer-probes" style="display:none;">
+        <path id="lead-black" fill="none" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>
+        <path id="lead-red" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+        <path id="lead-dso" fill="none" stroke="#06b6d4" stroke-width="4" stroke-linecap="round" style="display:none;"/>
+        <circle id="snap-ring" r="22" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="5 3" style="display:none; pointer-events:none;"/>
+
+        <g id="probe-black" style="cursor:grab;">
+          <line x1="0" y1="0" x2="0" y2="-28" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+          <polygon points="-5,-28 5,-28 7,-42 -7,-42" fill="#111827"/>
+          <rect x="-8" y="-110" width="16" height="68" rx="4" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>
+          <rect x="-11" y="-44" width="22" height="5" rx="2" fill="#1e293b"/>
+          <circle cx="0" cy="-112" r="5" fill="#111827"/>
+        </g>
+        <g id="probe-red" style="cursor:grab;">
+          <line x1="0" y1="0" x2="0" y2="-28" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+          <polygon points="-5,-28 5,-28 7,-42 -7,-42" fill="#ef4444"/>
+          <rect x="-8" y="-110" width="16" height="68" rx="4" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>
+          <rect x="-11" y="-44" width="22" height="5" rx="2" fill="#dc2626"/>
+          <circle cx="0" cy="-112" r="5" fill="#ef4444"/>
+        </g>
+        <g id="probe-dso" style="cursor:grab; display:none;">
+          <line x1="0" y1="0" x2="0" y2="-26" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+          <polygon points="-5,-26 5,-26 8,-44 -8,-44" fill="#06b6d4"/>
+          <rect x="-7" y="-102" width="14" height="58" rx="4" fill="#334155" stroke="#0891b2" stroke-width="1.5"/>
+          <text x="0" y="-68" text-anchor="middle" font-size="8" font-weight="800" fill="#67e8f9">CH1</text>
+        </g>
+      </g>
+    </svg>
+  </main>
+
+  <!-- FLOATING TP POPOVER -->
+  <div id="tp-popover">
+    <h4><span id="pop-title">TP1</span><button class="pop-close" onclick="closePopover()">×</button></h4>
+    <div class="pop-row"><span>Rail</span><strong id="pop-rail">-</strong></div>
+    <div class="pop-row"><span>Cold Test (GR)</span><strong id="pop-gr">-</strong></div>
+    <div class="pop-row"><span>Hot Test (Live)</span><strong id="pop-volt">-</strong></div>
+    <div style="font-size:10px;color:#94a3b8;margin-top:5px;">Standard Reference Value</div>
+  </div>
+
+  <!-- RIGHT SLIDE-OVER TEACHING DRAWER -->
+  <aside id="notes-drawer">
+    <div class="drawer-head">
+      <h3>📋 Teaching &amp; Diagnostics</h3>
+      <button class="win-close" onclick="toggleNotes()">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="info-card">
+        <div class="info-label" id="dr-step-num">STEP 01 / 07</div>
+        <div class="info-val" id="dr-title">VBUS Input &amp; TP (5.0V)</div>
+        <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge-cat" id="dr-cat">PRIMARY POWER</span>
+          <span style="font-family:var(--font-mono);font-size:12px;color:#fde68a;" id="dr-rail">VBUS 5.0V</span>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-label">Cold Test (Diode/GR)</div>
+          <div class="info-val" id="dr-gr" style="color:#7dd3fc;font-family:var(--font-mono);">0.420 – 0.650</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">Hot Test (Live V)</div>
+          <div class="info-val" id="dr-volt" style="color:#86efac;font-family:var(--font-mono);">5.0V DC</div>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Classroom Explanation</div>
+        <p class="explain-text" id="dr-explain"></p>
+      </div>
+      <div class="info-card fault-card">
+        <div class="info-label">⚠ Common Fault Tip</div>
+        <p class="explain-text" id="dr-fault"></p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- DRAGGABLE EDITING TOOLBOX -->
+  <div class="float-win" id="toolbox-win">
+    <div class="float-head" data-drag="toolbox-win">
+      <span>🛠 SMD &amp; Drawing Toolbox</span>
+      <button class="win-close" onclick="toggleToolbox()">×</button>
+    </div>
+    <div class="tb-body">
+      <div>
+        <div class="tb-sec-title">Tools</div>
+        <div class="tb-grid">
+          <button class="tb-btn active" data-tool="select">↖<span>Select</span></button>
+          <button class="tb-btn" data-tool="pen">✏<span>Pen</span></button>
+          <button class="tb-btn" data-tool="wire">⟋<span>Wire</span></button>
+          <button class="tb-btn" data-tool="cut">✂<span>Cut</span></button>
+          <button class="tb-btn" data-tool="text">T<span>Text</span></button>
+          <button class="tb-btn" data-tool="erase">🧽<span>Erase</span></button>
+          <button class="tb-btn" onclick="undoDrawing()">↩<span>Undo</span></button>
+          <button class="tb-btn" onclick="clearDrawings()">🗑<span>Clear</span></button>
+        </div>
+      </div>
+      <div class="tb-row">
+        <label>Color</label>
+        <input type="color" id="pen-color" value="#fde047" style="width:28px;height:22px;border:none;background:none;cursor:pointer;">
+        <label>Width</label>
+        <input type="range" id="pen-width" min="2" max="10" value="4" style="flex:1;">
+      </div>
+      <div>
+        <div class="tb-sec-title">SMD Component Library</div>
+        <div class="tb-smd-grid">
+          <button class="smd-btn" onclick="placeSMD('C')">C<br>Cap</button>
+          <button class="smd-btn" onclick="placeSMD('R')">R<br>Res</button>
+          <button class="smd-btn" onclick="placeSMD('L')">L<br>Coil</button>
+          <button class="smd-btn" onclick="placeSMD('D')">→|<br>Diode</button>
+          <button class="smd-btn" onclick="placeSMD('CON')">⫯⫯<br>Conn</button>
+          <button class="smd-btn" onclick="placeSMD('IC')">▣<br>IC</button>
+          <button class="smd-btn" onclick="placeSMD('TP')">◉<br>TP</button>
+          <button class="smd-btn" onclick="placeSMD('MOS')">Q<br>MOS</button>
+          <button class="smd-btn" onclick="placeSMD('XTAL')">⎍<br>Xtal</button>
+          <button class="smd-btn" onclick="placeSMD('EMI')">≡<br>EMI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SELECTED SMD BAR -->
+  <div id="sel-bar">
+    <span id="sel-name" style="color:#7dd3fc;font-weight:700;">SMD</span>
+    <button onclick="scaleSelected(-0.15)">−</button>
+    <button onclick="scaleSelected(0.15)">+</button>
+    <button onclick="rotateSelected()">↻ 90°</button>
+    <button onclick="deleteSelected()" style="background:rgba(220,38,38,0.45);">🗑</button>
+  </div>
+
+  <!-- INLINE TEXT MODAL -->
+  <div id="text-modal">
+    <div class="modal-card">
+      <div style="font-size:13px;font-weight:700;color:#7dd3fc;">Add PCB Text Annotation</div>
+      <input type="text" id="text-modal-input" placeholder="e.g. Check OVLO divider">
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="pill-btn" onclick="closeTextModal()">Cancel</button>
+        <button class="pill-btn active" onclick="confirmTextModal()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAGGABLE FLUKE 101 DMM -->
+  <div class="float-win" id="dmm-win">
+    <div class="float-head" data-drag="dmm-win">
+      <span>📟 Fluke 101 DMM</span>
+      <button class="win-close" onclick="toggleDMM()">×</button>
+    </div>
+    <div class="fluke-body">
+      <div class="fluke-face">
+        <div class="fluke-brand"><span class="f-logo">FLUKE</span><span class="f-model">101</span></div>
+        <div class="dmm-lcd" id="dmm-lcd">
+          <div class="dmm-lcd-top"><span id="lcd-mode">AUTO DC</span><span id="lcd-hold"></span></div>
+          <div class="dmm-lcd-val" id="lcd-val">0.00</div>
+          <div class="dmm-lcd-unit" id="lcd-unit">V⎓</div>
+        </div>
+        <div class="dmm-btns">
+          <button class="dmm-pbtn" id="dmm-range" onclick="dmmAction('range')">RANGE</button>
+          <button class="dmm-pbtn" id="dmm-hold" onclick="dmmAction('hold')">HOLD</button>
+          <button class="dmm-pbtn" id="dmm-light" onclick="dmmAction('light')">LIGHT</button>
+          <button class="dmm-pbtn on" id="dmm-buzz" onclick="dmmAction('buzz')">🔊</button>
+        </div>
+        <div class="dmm-dial-wrap">
+          <svg width="78" height="78" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="36" fill="#111318" stroke="#475569" stroke-width="2"/>
+            <g id="dmm-knob-rot" transform="rotate(0 40 40)" style="transition:transform 0.2s;">
+              <rect x="34" y="8" width="12" height="64" rx="5" fill="#2f3542" stroke="#64748b"/>
+              <polygon points="40,10 34,24 46,24" fill="#facc15"/>
+            </g>
+          </svg>
+          <div class="dmm-modes">
+            <button class="mode-btn" data-mode="OFF">OFF</button>
+            <button class="mode-btn" data-mode="VAC">V~</button>
+            <button class="mode-btn active" data-mode="VDC">V⎓</button>
+            <button class="mode-btn" data-mode="OHM">Ω</button>
+            <button class="mode-btn" data-mode="CONT">🔊→|</button>
+          </div>
+        </div>
+        <div class="dmm-jacks">
+          <div class="dmm-jack">COM<div class="jack-hole blk"></div></div>
+          <div class="dmm-jack">V Ω →|<div class="jack-hole red"></div></div>
+        </div>
+        <div class="dmm-manual-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="dmm-manual-chk" onchange="toggleDmmManual()"> Manual Override
+            </label>
+            <button style="font-size:9px;padding:2px 6px;border-radius:4px;background:#334155;color:#fff;border:none;cursor:pointer;" onclick="resetProbes()">Reset Probes</button>
+          </div>
+          <div class="dmm-manual-inputs" id="dmm-manual-inputs">
+            <input type="text" id="dmm-man-val" value="0L" oninput="updateDMM()">
+            <select id="dmm-man-unit" onchange="updateDMM()">
+              <option>V</option><option>mV</option><option>Ω</option><option>kΩ</option><option></option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAGGABLE MINI DSO -->
+  <div class="float-win" id="dso-win">
+    <div class="float-head" data-drag="dso-win">
+      <span>📈 Mini DSO Waveform</span>
+      <button class="win-close" onclick="toggleDSO()">×</button>
+    </div>
+    <div class="dso-body">
+      <canvas id="dso-canvas" width="304" height="152"></canvas>
+      <div class="dso-readout">
+        <span id="dso-vpp">Vpp: 0.00V</span>
+        <span id="dso-freq">Freq: DC</span>
+      </div>
+      <div class="dso-ctrls">
+        <button class="dso-btn active" id="dso-run" onclick="toggleDsoRun()">RUN</button>
+        <button class="dso-btn" onclick="dsoAuto()">AUTO</button>
+        <button class="dso-btn" onclick="dsoZoom('t',-1)">T−</button>
+        <button class="dso-btn" onclick="dsoZoom('t',1)">T+</button>
+        <button class="dso-btn" onclick="dsoZoom('v',-1)">V−</button>
+        <button class="dso-btn" onclick="dsoZoom('v',1)">V+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTROL DOCK -->
+  <footer class="dock">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <div class="dock-group">
+      <button class="pill-btn" id="btn-prev">◀ Prev</button>
+      <button class="pill-btn active" id="btn-play">▶ Play</button>
+      <button class="pill-btn" id="btn-next">Next ▶</button>
+      <div class="step-dots" id="step-dots"></div>
+      <span class="step-counter" id="step-counter">01/07</span>
+      <button class="pill-btn complete-btn" id="btn-complete">✦ Complete</button>
+    </div>
+
+    <div class="dock-group">
+      <button class="pill-btn" id="btn-loop">🔁 Loop</button>
+      <select class="speed-sel" id="speed-sel">
+        <option value="0.5">0.5x Slow</option>
+        <option value="1" selected>1x Normal</option>
+        <option value="1.5">1.5x Fast</option>
+      </select>
+    </div>
+
+    <div class="dock-group">
+      <button class="layer-chip on" data-layer="power"><span class="sw" style="background:#ff3b4d;"></span>Power</button>
+      <button class="layer-chip on" data-layer="data"><span class="sw" style="background:#3b82f6;"></span>Data/Sense</button>
+      <button class="layer-chip on" data-layer="gnd"><span class="sw" style="background:#22c55e;"></span>GND</button>
+      <button class="layer-chip on" data-layer="tps"><span class="sw" style="background:#fbbf24;"></span>Test Points</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+const STEPS = [
+  { id: 1, badge: "01", title: "VBUS Input & TP (5.0V)", rail: "VBUS 5.0V", cat: "PRIMARY CHARGING INPUT", gr: "0.420 – 0.650", volt: "5.0V DC", bx: 332, by: 238,
+    en: "Charging voltage (5.0V Standard Reference) enters from the dual-row FPC/BTB Charging Connector and branches down to the gold Test Point (TP).",
+    ml: "ഡ്യുവൽ-റോ FPC/BTB Charging Connector-ൽ നിന്ന് 5.0V ചാർജിംഗ് വോൾട്ടേജ് (Standard Reference) വലത്തോട്ട് വന്ന് TP (Test Point)-ലേക്ക് എത്തുന്നു.",
+    fault: "No 5V at TP: inspect charging port, sub-board flex cable, or FPC connector solder joints." },
+  { id: 2, badge: "02", title: "Filter Caps (33 pF & 1 uF/25V to GND)", rail: "VBUS FILTER", cat: "DECOUPLING / ESD", gr: "0.420 – 0.650", volt: "5.0V DC", bx: 595, by: 238,
+    en: "Two bypass capacitors filter the VBUS input to GND: 33 pf suppresses high-frequency RF/EMI noise, and 1 uf / 25v smooths voltage spikes.",
+    ml: "VBUS ഇൻപുട്ടിലെ നോയ്‌സും വോൾട്ടേജ് സ്പൈക്കുകളും നീക്കാൻ 33 pf, 1 uf / 25v എന്നീ രണ്ട് കപ്പാസിറ്ററുകൾ GND-ലേക്ക് ഘടിപ്പിച്ചിരിക്കുന്നു.",
+    fault: "Shorted 1 uf / 25v capacitor pulls VBUS directly to GND (0.000 GR) and causes no charging." },
+  { id: 3, badge: "03", title: "OVP Divider (R 1M & R 130K)", rail: "OVLO DIVIDER", cat: "VOLTAGE DIVIDER", gr: "High-Z / 130KΩ", volt: "~0.57V Midpoint", bx: 960, by: 662,
+    en: "Resistors R 1M (top) and R 130K (bottom to GND) form an Over-Voltage Lockout (OVLO) voltage divider sampling the incoming VBUS rail.",
+    ml: "R 1M, R 130K എന്നീ റെസിസ്റ്ററുകൾ ചേർന്ന് ഒരു OVLO വോൾട്ടേജ് ഡിവൈഡർ രൂപീകരിച്ച് VBUS വോൾട്ടേജ് സുരക്ഷിതമാണോ എന്ന് പരിശോധിക്കുന്നു.",
+    fault: "If R 130K is open or R 1M drifts in value, OVP trips prematurely even at a normal 5.0V." },
+  { id: 4, badge: "04", title: "OVLO Sense Feedback (to C1)", rail: "OVLO SENSE", cat: "SENSE / CONTROL", gr: "0.480 – 0.720", volt: "~0.57V DC (5V in)", bx: 828, by: 520,
+    en: "The midpoint between R 1M and R 130K routes via the blue OVLO feedback trace straight to OVP IC pin C1. If input exceeds threshold, OVP disconnects A2.",
+    ml: "R 1M, R 130K എന്നിവയുടെ നടുവിൽ നിന്നുള്ള നീല OVLO ഫീഡ്ബാക്ക് ലൈൻ OVP IC-യുടെ C1 പിന്നിലേക്ക് എത്തുന്നു. വോൾട്ടേജ് കൂടിയാൽ OVP ഔട്ട്പുട്ട് കട്ട് ചെയ്യും.",
+    fault: "Broken blue trace to C1 leaves the OVP IC unable to monitor input over-voltage accurately." },
+  { id: 5, badge: "05", title: "OVP IC Input & Supply (C2, C3, B3)", rail: "VBUS IN → C2/C3/B3", cat: "OVP IC INPUT", gr: "0.420 – 0.650", volt: "5.0V DC", bx: 1085, by: 480,
+    en: "The main red VBUS trace enters the 12-ball OVP IC at pin C2 and internally bridges across B2–A2 and down through C3, B3, A3 for high-current handling.",
+    ml: "പ്രധാന ചുവന്ന VBUS ലൈൻ 12-ബാൾ OVP IC-യുടെ C2 പിന്നിലേക്ക് പ്രവേശിച്ച് ഉള്ളിലൂടെ C3, B3, A3, B2 എന്നിവയുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു.",
+    fault: "5V present at C2 but missing at A2 indicates a tripped or faulty OVP IC." },
+  { id: 6, badge: "06", title: "OVP IC Ground & NC (A1, C4/B4/A4, B1)", rail: "GND & NC", cat: "GROUND / REFERENCE", gr: "0.000 (GND)", volt: "0.00V", bx: 1295, by: 735,
+    en: "Pin A1 connects up-right to GND (green), pins C4, B4, and A4 bridge together to GND (magenta), and pin B1 is Not Connected (NC, yellow).",
+    ml: "Pin A1 (പച്ച) ഉം C4, B4, A4 (മജന്ത) ഉം ഗ്രൗണ്ടുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. Pin B1 (മഞ്ഞ) Not Connected (NC) ആണ്.",
+    fault: "Dry solder under GND balls (C4/B4/A4/A1) causes unstable charging or OVP overheating." },
+  { id: 7, badge: "07", title: "VBUS USB OVP Output (A2 → 5.0V Out)", rail: "VBUS USB OVP", cat: "PROTECTED OUTPUT", gr: "0.400 – 0.620", volt: "5.0V DC", bx: 1715, by: 425,
+    en: "When input voltage is safe, the OVP IC passes protected 5.0V out through pin A2 directly to the VBUS USB OVP rail heading to the Charging IC.",
+    ml: "ഇൻപുട്ട് വോൾട്ടേജ് സുരക്ഷിതമാണെങ്കിൽ OVP IC, A2 പിന്നിലൂടെ 5.0V പവർ VBUS USB OVP ലൈനിലേക്ക് (Charging IC-ലേക്ക്) കടത്തിവിടുന്നു.",
+    fault: "Shorted VBUS USB OVP rail downstream prevents the OVP from outputting 5V even if the IC is good." }
+];
+
+const TEST_POINTS = [
+  { id: "TP1", label: "TP1 (FPC VBUS)", step: 1, rail: "VBUS 5.0V", x: 245, y: 238, volt: 5.0, gr: "0.420–0.650", line: 1, wave: "dc" },
+  { id: "TP2", label: "TP2 (TP NODE)", step: 1, rail: "VBUS 5.0V", x: 332, y: 292, volt: 5.0, gr: "0.420–0.650", line: 1, wave: "dc" },
+  { id: "TP3", label: "TP3 (C33 IN)", step: 2, rail: "VBUS 5.0V", x: 510, y: 310, volt: 5.0, gr: "0.420–0.650", line: 2, wave: "dc" },
+  { id: "TP4", label: "TP4 (C1u IN)", step: 2, rail: "VBUS 5.0V", x: 690, y: 610, volt: 5.0, gr: "0.420–0.650", line: 2, wave: "dc" },
+  { id: "TP5", label: "TP5 (R1M TOP)", step: 3, rail: "VBUS 5.0V", x: 960, y: 510, volt: 5.0, gr: "0.420–0.650", line: 3, wave: "dc" },
+  { id: "TP6", label: "TP6 (DIV MID)", step: 3, rail: "OVLO DIVIDER", x: 912, y: 662, volt: 0.57, gr: "0.480–0.720", line: 3, wave: "dc" },
+  { id: "TP7", label: "TP7 (OVLO S1)", step: 4, rail: "OVLO SENSE", x: 828, y: 600, volt: 0.57, gr: "0.480–0.720", line: 4, wave: "dc" },
+  { id: "TP8", label: "TP8 (C1 IN)", step: 4, rail: "OVLO SENSE (C1)", x: 1120, y: 386, volt: 0.57, gr: "0.480–0.720", line: 4, wave: "dc" },
+  { id: "TP9", label: "TP9 (VBUS IN)", step: 5, rail: "VBUS IN (C2)", x: 1015, y: 480, volt: 5.0, gr: "0.420–0.650", line: 5, wave: "dc" },
+  { id: "TP10", label: "TP10 (C2 PAD)", step: 5, rail: "VBUS IN (C2)", x: 1120, y: 480, volt: 5.0, gr: "0.420–0.650", line: 5, wave: "dc" },
+  { id: "TP11", label: "TP11 (A1 GND)", step: 6, rail: "GND (A1)", x: 1384, y: 300, volt: 0.0, gr: "0.000", line: 6, wave: "gnd" },
+  { id: "TP12", label: "TP12 (C4/B4/A4)", step: 6, rail: "GND (B4)", x: 1295, y: 760, volt: 0.0, gr: "0.000", line: 6, wave: "gnd" },
+  { id: "TP13", label: "TP13 (A2 OUT)", step: 7, rail: "VBUS USB OVP", x: 1470, y: 480, volt: 5.0, gr: "0.400–0.620", line: 7, wave: "dc" },
+  { id: "TP14", label: "TP14 (OVP END)", step: 7, rail: "VBUS USB OVP", x: 1715, y: 390, volt: 5.0, gr: "0.400–0.620", line: 7, wave: "dc" }
+];
+
+let currentStep = 1, completeMode = false, isPlaying = false, isLoop = true, playSpeed = 1, playTimer = null;
+let lang = "en", sfxOn = true;
+const cutLines = new Set();
+
+let audioCtx = null, beepOsc = null;
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
+function playClick(freq = 640, dur = 0.05) {
+  if (!sfxOn) return;
+  try { initAudio(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "triangle"; o.frequency.value = freq; g.gain.setValueAtTime(0.08, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur); } catch (e) {}
+}
+function setContinuityBeep(on) {
+  if (!sfxOn || !dmmState.buzzer || !on) { if (beepOsc) { try { beepOsc.stop(); } catch (e) {} beepOsc = null; } return; }
+  if (beepOsc) return;
+  try { initAudio(); beepOsc = audioCtx.createOscillator(); const g = audioCtx.createGain(); beepOsc.type = "sine"; beepOsc.frequency.value = 2400; g.gain.value = 0.09; beepOsc.connect(g); g.connect(audioCtx.destination); beepOsc.start(); } catch (e) {}
+}
+
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent = null) { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (parent) parent.appendChild(n); return n; }
+
+function buildTestPoints() {
+  const g = document.getElementById("layer-tps"); g.innerHTML = "";
+  TEST_POINTS.forEach(tp => {
+    const node = el("g", { class: "tp-node", "data-tp": tp.id, transform: `translate(${tp.x},${tp.y})` }, g);
+    el("circle", { r: 8.5, fill: "#1e293b", stroke: "#fbbf24", "stroke-width": 2.3, class: "tp-ring" }, node);
+    el("circle", { r: 3.3, fill: "#fde047" }, node);
+    node.addEventListener("click", (e) => { e.stopPropagation(); playClick(820, 0.06); showPopover(tp, e.clientX, e.clientY); });
+  });
+}
+function buildDots() {
+  const wrap = document.getElementById("step-dots"); wrap.innerHTML = "";
+  STEPS.forEach(s => { const b = document.createElement("button"); b.className = "step-dot"; b.onclick = () => { completeMode = false; setStep(s.id); playClick(); }; wrap.appendChild(b); });
+}
+function renderBadges() {
+  const g = document.getElementById("layer-badges"); g.innerHTML = "";
+  STEPS.forEach(s => {
+    if (!completeMode && s.id > currentStep) return;
+    const isAct = completeMode || s.id === currentStep;
+    const bg = el("g", { transform: `translate(${s.bx},${s.by})`, style: "pointer-events:none;" }, g);
+    if (isAct && !completeMode) el("circle", { r: 22, fill: "none", stroke: "#ff3b4d", "stroke-width": 3, class: "radar-ring" }, bg);
+    el("circle", { r: isAct ? 18 : 13, fill: isAct ? "#ff3b4d" : "#0284c7", stroke: "#fff", "stroke-width": 2.3 }, bg);
+    el("text", { "text-anchor": "middle", dy: "5", "font-size": isAct ? 13 : 10.5, "font-weight": 800, fill: "#fff" }, bg).textContent = s.badge;
+  });
+}
+function setStep(n) {
+  currentStep = Math.max(1, Math.min(STEPS.length, n));
+  const s = STEPS[currentStep - 1];
+  document.getElementById("hdr-step-badge").textContent = completeMode ? "COMPLETE MODE" : `STEP ${s.badge} / 07`;
+  document.getElementById("step-counter").textContent = completeMode ? "ALL" : `${s.badge}/07`;
+  document.getElementById("progress-fill").style.width = completeMode ? "100%" : `${(currentStep / STEPS.length) * 100}%`;
+  document.getElementById("btn-complete").classList.toggle("active", completeMode);
+  document.querySelectorAll(".step-dot").forEach((d, idx) => { d.classList.toggle("active", !completeMode && idx + 1 === currentStep); d.classList.toggle("done", completeMode || idx + 1 < currentStep); });
+  document.querySelectorAll(".trace-group").forEach(tr => { const act = completeMode || Number(tr.dataset.step) <= currentStep; tr.classList.toggle("active", act); tr.classList.toggle("dimmed", !act); });
+  document.querySelectorAll(".pcb-comp").forEach(c => { const act = completeMode || Number(c.dataset.step) <= currentStep || c.id === "comp-ovp"; c.classList.toggle("active", completeMode || Number(c.dataset.step) === currentStep); c.classList.toggle("dimmed", !act); });
+  renderBadges(); updateDrawer();
+}
+function updateDrawer() {
+  const s = STEPS[currentStep - 1];
+  document.getElementById("dr-step-num").textContent = `STEP ${s.badge} / 07`;
+  document.getElementById("dr-title").textContent = s.title;
+  document.getElementById("dr-cat").textContent = s.cat;
+  document.getElementById("dr-rail").textContent = s.rail;
+  document.getElementById("dr-gr").textContent = s.gr;
+  document.getElementById("dr-volt").textContent = s.volt;
+  document.getElementById("dr-explain").textContent = lang === "en" ? s.en : s.ml;
+  document.getElementById("dr-fault").textContent = s.fault;
+}
+function showPopover(tp, cx, cy) {
+  const p = document.getElementById("tp-popover");
+  document.getElementById("pop-title").textContent = tp.label;
+  document.getElementById("pop-rail").textContent = tp.rail;
+  document.getElementById("pop-gr").textContent = tp.gr;
+  document.getElementById("pop-volt").textContent = `${tp.volt.toFixed(2)}V DC`;
+  p.style.left = Math.min(window.innerWidth - 270, cx + 14) + "px";
+  p.style.top = Math.min(window.innerHeight - 150, cy - 20) + "px";
+  p.style.display = "block";
+}
+function closePopover() { document.getElementById("tp-popover").style.display = "none"; }
+
+document.querySelectorAll(".pcb-comp").forEach(c => { c.addEventListener("click", (e) => { if (activeTool !== "select") return; e.stopPropagation(); completeMode = false; setStep(Number(c.dataset.step)); playClick(720, 0.06); }); });
+document.querySelectorAll(".trace-group").forEach(tr => { tr.addEventListener("click", (e) => { if (activeTool !== "cut") return; e.stopPropagation(); const ln = Number(tr.dataset.line); if (cutLines.has(ln)) { cutLines.delete(ln); tr.classList.remove("cut-line"); } else { cutLines.add(ln); tr.classList.add("cut-line"); } playClick(300, 0.06); updateDMM(); }); });
+
+function startPlay() { stopPlay(); isPlaying = true; document.getElementById("btn-play").textContent = "⏸ Pause"; playTimer = setInterval(() => { completeMode = false; if (currentStep < STEPS.length) setStep(currentStep + 1); else if (isLoop) setStep(1); else stopPlay(); }, 2800 / playSpeed); }
+function stopPlay() { isPlaying = false; if (playTimer) clearInterval(playTimer); playTimer = null; document.getElementById("btn-play").textContent = "▶ Play"; }
+
+document.getElementById("btn-prev").onclick = () => { stopPlay(); completeMode = false; setStep(currentStep > 1 ? currentStep - 1 : STEPS.length); playClick(); };
+document.getElementById("btn-next").onclick = () => { stopPlay(); completeMode = false; setStep(currentStep < STEPS.length ? currentStep + 1 : 1); playClick(); };
+document.getElementById("btn-play").onclick = () => { isPlaying ? stopPlay() : startPlay(); playClick(); };
+document.getElementById("btn-complete").onclick = () => { stopPlay(); completeMode = !completeMode; setStep(currentStep); playClick(920, 0.09); };
+document.getElementById("btn-loop").onclick = (e) => { isLoop = !isLoop; e.currentTarget.classList.toggle("active", isLoop); playClick(); };
+document.getElementById("speed-sel").onchange = (e) => { playSpeed = parseFloat(e.target.value); if (isPlaying) startPlay(); };
+document.getElementById("btn-theme").onclick = (e) => { const blk = document.body.classList.toggle("theme-black"); e.currentTarget.textContent = blk ? "🎨 Matte Black" : "🎨 Navy"; playClick(); };
+document.getElementById("btn-lang").onclick = (e) => { lang = lang === "en" ? "ml" : "en"; e.currentTarget.textContent = lang === "en" ? "EN" : "മലയാളം + EN"; updateDrawer(); playClick(); };
+document.getElementById("btn-sound").onclick = (e) => { sfxOn = !sfxOn; e.currentTarget.classList.toggle("active", sfxOn); e.currentTarget.textContent = sfxOn ? "🔊 SFX" : "🔇 Mute"; if (!sfxOn) setContinuityBeep(false); };
+function toggleNotes() { const o = document.getElementById("notes-drawer").classList.toggle("open"); document.getElementById("btn-notes").classList.toggle("active", o); }
+function toggleToolbox() { const o = document.getElementById("toolbox-win").classList.toggle("open"); document.getElementById("btn-toolbox").classList.toggle("active", o); }
+function toggleDMM() { const o = document.getElementById("dmm-win").classList.toggle("open"); document.getElementById("btn-dmm").classList.toggle("active", o); syncInstruments(); }
+function toggleDSO() { const o = document.getElementById("dso-win").classList.toggle("open"); document.getElementById("btn-dso").classList.toggle("active", o); syncInstruments(); if (o) startDsoLoop(); }
+document.getElementById("btn-notes").onclick = () => { toggleNotes(); playClick(); };
+document.getElementById("btn-toolbox").onclick = () => { toggleToolbox(); playClick(); };
+document.getElementById("btn-dmm").onclick = () => { toggleDMM(); playClick(); };
+document.getElementById("btn-dso").onclick = () => { toggleDSO(); playClick(); };
+document.getElementById("btn-fs").onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+document.querySelectorAll(".layer-chip").forEach(ch => { ch.onclick = () => { ch.classList.toggle("on"); const map = { power: "layer-power", data: "layer-data", gnd: "layer-gnd-paths", tps: "layer-tps" }; const n = document.getElementById(map[ch.dataset.layer]); if (n) n.style.visibility = ch.classList.contains("on") ? "visible" : "hidden"; playClick(); }; });
+
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space") { e.preventDefault(); isPlaying ? stopPlay() : startPlay(); }
+  else if (e.key === "ArrowRight") { stopPlay(); completeMode = false; setStep(currentStep < STEPS.length ? currentStep + 1 : 1); }
+  else if (e.key === "ArrowLeft") { stopPlay(); completeMode = false; setStep(currentStep > 1 ? currentStep - 1 : STEPS.length); }
+  else if (e.key.toLowerCase() === "t") toggleToolbox();
+  else if (e.key.toLowerCase() === "m") toggleDMM();
+  else if (e.key.toLowerCase() === "o") toggleDSO();
+  else if (e.key.toLowerCase() === "i") toggleNotes();
+  else if (e.key.toLowerCase() === "f") document.getElementById("btn-fs").click();
+});
+
+document.querySelectorAll("[data-drag]").forEach(head => {
+  head.addEventListener("pointerdown", (e) => {
+    if (e.target.classList.contains("win-close")) return;
+    const win = document.getElementById(head.dataset.drag), rect = win.getBoundingClientRect();
+    const ox = e.clientX - rect.left, oy = e.clientY - rect.top;
+    const move = (ev) => { win.style.left = Math.max(0, Math.min(window.innerWidth - 80, ev.clientX - ox)) + "px"; win.style.top = Math.max(56, Math.min(window.innerHeight - 80, ev.clientY - oy)) + "px"; win.style.right = "auto"; win.style.bottom = "auto"; };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  });
+});
+
+const svg = document.getElementById("pcb-svg");
+function clientToSvg(cx, cy) { const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+const probes = { black: { x: 1660, y: 880, node: { id: "GND", volt: 0, line: 0 } }, red: { x: 1080, y: 260, node: null }, dso: { x: 1180, y: 260, node: null } };
+const dmmState = { mode: "VDC", hold: false, light: false, buzzer: true, manual: false };
+
+function syncInstruments() {
+  const dmmOpen = document.getElementById("dmm-win").classList.contains("open"), dsoOpen = document.getElementById("dso-win").classList.contains("open");
+  document.getElementById("layer-gnd").style.display = (dmmOpen || dsoOpen) ? "block" : "none";
+  document.getElementById("layer-probes").style.display = (dmmOpen || dsoOpen) ? "block" : "none";
+  ["probe-black", "probe-red", "lead-black", "lead-red"].forEach(id => document.getElementById(id).style.display = dmmOpen ? "block" : "none");
+  ["probe-dso", "lead-dso"].forEach(id => document.getElementById(id).style.display = dsoOpen ? "block" : "none");
+  if (!dmmOpen) setContinuityBeep(false);
+  updateProbeVisuals(); updateDMM();
+}
+function updateProbeVisuals() {
+  const b = probes.black, r = probes.red, d = probes.dso;
+  document.getElementById("probe-black").setAttribute("transform", `translate(${b.x},${b.y})`);
+  document.getElementById("probe-red").setAttribute("transform", `translate(${r.x},${r.y})`);
+  document.getElementById("probe-dso").setAttribute("transform", `translate(${d.x},${d.y})`);
+  document.getElementById("lead-black").setAttribute("d", `M ${b.x} ${b.y-112} C ${b.x+40} ${b.y-220}, 1740 260, 1800 280`);
+  document.getElementById("lead-red").setAttribute("d", `M ${r.x} ${r.y-112} C ${r.x-40} ${r.y-220}, 1790 240, 1850 280`);
+  document.getElementById("lead-dso").setAttribute("d", `M ${d.x} ${d.y-102} C ${d.x+20} ${d.y-180}, 1740 820, 1830 880`);
+}
+function findSnapNode(x, y) { const all = [...TEST_POINTS, { id: "GND", x: 1660, y: 880, volt: 0, line: 0, wave: "gnd" }]; let best = null, bd = 34; all.forEach(n => { const d = Math.hypot(x - n.x, y - n.y); if (d < bd) { bd = d; best = n; } }); return best; }
+["black", "red", "dso"].forEach(k => {
+  document.getElementById("probe-" + k).addEventListener("pointerdown", (e) => {
+    e.stopPropagation(); const snap = document.getElementById("snap-ring");
+    const move = (ev) => { const p = clientToSvg(ev.clientX, ev.clientY), n = findSnapNode(p.x, p.y); if (n) { probes[k].x = n.x; probes[k].y = n.y; probes[k].node = n; snap.setAttribute("cx", n.x); snap.setAttribute("cy", n.y); snap.style.display = "block"; } else { probes[k].x = p.x; probes[k].y = p.y; probes[k].node = null; snap.style.display = "none"; } updateProbeVisuals(); updateDMM(); };
+    const up = () => { snap.style.display = "none"; window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  });
+});
+function resetProbes() { probes.black = { x: 1660, y: 880, node: { id: "GND", volt: 0, line: 0 } }; probes.red = { x: 1080, y: 260, node: null }; updateProbeVisuals(); updateDMM(); }
+document.querySelectorAll(".mode-btn").forEach(btn => { btn.onclick = () => { document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); dmmState.mode = btn.dataset.mode; const a = { OFF: -60, VAC: -30, VDC: 0, OHM: 30, CONT: 60 }; document.getElementById("dmm-knob-rot").setAttribute("transform", `rotate(${a[dmmState.mode]} 40 40)`); playClick(540, 0.04); updateDMM(); }; });
+function dmmAction(a) { playClick(600, 0.04); if (a === "hold") { dmmState.hold = !dmmState.hold; document.getElementById("dmm-hold").classList.toggle("on", dmmState.hold); document.getElementById("lcd-hold").textContent = dmmState.hold ? "HOLD" : ""; } else if (a === "light") { dmmState.light = !dmmState.light; document.getElementById("dmm-lcd").classList.toggle("backlight", dmmState.light); } else if (a === "buzz") { dmmState.buzzer = !dmmState.buzzer; document.getElementById("dmm-buzz").classList.toggle("on", dmmState.buzzer); updateDMM(); } }
+function toggleDmmManual() { dmmState.manual = document.getElementById("dmm-manual-chk").checked; document.getElementById("dmm-manual-inputs").classList.toggle("show", dmmState.manual); updateDMM(); }
+function updateDMM() {
+  if (dmmState.hold) return;
+  const valEl = document.getElementById("lcd-val"), unitEl = document.getElementById("lcd-unit"), modeEl = document.getElementById("lcd-mode");
+  if (dmmState.mode === "OFF") { valEl.textContent = ""; unitEl.textContent = ""; modeEl.textContent = "OFF"; setContinuityBeep(false); return; }
+  if (dmmState.manual) { modeEl.textContent = "MANUAL"; valEl.textContent = document.getElementById("dmm-man-val").value || "0L"; unitEl.textContent = document.getElementById("dmm-man-unit").value; setContinuityBeep(false); return; }
+  const r = probes.red.node, b = probes.black.node;
+  const isCut = (r && cutLines.has(r.line)) || (b && cutLines.has(b.line));
+  let val = "0.00", unit = "V⎓", beep = false;
+  if (dmmState.mode === "VDC") { modeEl.textContent = "AUTO DC"; val = (r && b && !isCut) ? ((r.volt || 0) - (b.volt || 0)).toFixed(2) : "0.00"; unit = "V⎓"; }
+  else if (dmmState.mode === "VAC") { modeEl.textContent = "AUTO AC"; val = "0.00"; unit = "V~"; }
+  else if (dmmState.mode === "OHM") { modeEl.textContent = "AUTO Ω"; val = (r && b && !isCut && r.line === b.line && r.id !== b.id) ? "0.2" : "0L"; unit = "Ω"; }
+  else if (dmmState.mode === "CONT") {
+    modeEl.textContent = "CONT →|";
+    if (r && b && !isCut && r.line === b.line && r.id !== b.id) { val = "0.000"; unit = "Ω"; beep = true; }
+    else if (r && b && !isCut && r.id === "GND" && b.id !== "GND") { val = "0.420"; unit = "V"; }
+    else { val = "0L"; unit = ""; }
+  }
+  valEl.textContent = val; unitEl.textContent = unit; setContinuityBeep(beep);
+}
+
+let dsoRunning = true, dsoTimeDiv = 1, dsoVoltDiv = 1, dsoPhase = 0, dsoRaf = null;
+function toggleDsoRun() { dsoRunning = !dsoRunning; const b = document.getElementById("dso-run"); b.textContent = dsoRunning ? "RUN" : "HOLD"; b.classList.toggle("active", dsoRunning); }
+function dsoAuto() { dsoTimeDiv = 1; dsoVoltDiv = 1; playClick(750, 0.05); }
+function dsoZoom(axis, dir) { if (axis === "t") dsoTimeDiv = Math.max(0.5, Math.min(3, dsoTimeDiv + dir * 0.5)); else dsoVoltDiv = Math.max(0.5, Math.min(3, dsoVoltDiv + dir * 0.5)); }
+function drawDSO() {
+  const cv = document.getElementById("dso-canvas"), ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
+  ctx.fillStyle = "#04101c"; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(56,189,248,0.18)"; ctx.lineWidth = 1;
+  for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y <= h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  const node = probes.dso.node, isCut = node && cutLines.has(node.line);
+  const v = (node && !isCut) ? (node.volt || 0) : 0, wave = (node && !isCut) ? (node.wave || "gnd") : "gnd";
+  document.getElementById("dso-vpp").textContent = `Vpp: ${v.toFixed(2)}V`;
+  document.getElementById("dso-freq").textContent = wave === "dc" ? "Freq: DC" : "Freq: 0 Hz";
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2.4; ctx.beginPath();
+  for (let x = 0; x < w; x++) {
+    let y = h * 0.8;
+    if (wave === "dc") y = h * 0.78 - (v * 14 / dsoVoltDiv) + Math.sin(x * 0.12 + dsoPhase) * 1.1;
+    y = Math.max(8, Math.min(h - 8, y)); if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  if (dsoRunning) dsoPhase += 0.16;
+  if (document.getElementById("dso-win").classList.contains("open")) dsoRaf = requestAnimationFrame(drawDSO);
+}
+function startDsoLoop() { if (dsoRaf) cancelAnimationFrame(dsoRaf); dsoRaf = requestAnimationFrame(drawDSO); }
+
+let activeTool = "select", drawHistory = [], wireStart = null, selectedSmd = null, pendingTextPos = null;
+document.querySelectorAll(".tb-btn[data-tool]").forEach(btn => { btn.onclick = () => { document.querySelectorAll(".tb-btn[data-tool]").forEach(b => b.classList.remove("active")); btn.classList.add("active"); activeTool = btn.dataset.tool; wireStart = null; playClick(); }; });
+function openTextModal(p) { pendingTextPos = p; document.getElementById("text-modal-input").value = ""; document.getElementById("text-modal").classList.add("open"); document.getElementById("text-modal-input").focus(); }
+function closeTextModal() { document.getElementById("text-modal").classList.remove("open"); pendingTextPos = null; }
+function confirmTextModal() { const txt = document.getElementById("text-modal-input").value.trim(); if (txt && pendingTextPos) { const t = el("text", { x: pendingTextPos.x, y: pendingTextPos.y, fill: "#fde047", "font-size": 22, "font-weight": 800, style: "cursor:pointer;" }, document.getElementById("layer-texts")); t.textContent = txt; t.addEventListener("click", (ev) => { if (activeTool === "erase" || activeTool === "cut") { ev.stopPropagation(); t.remove(); } }); drawHistory.push(t); } closeTextModal(); }
+svg.addEventListener("pointerdown", (e) => {
+  if (activeTool === "pen") {
+    const p = clientToSvg(e.clientX, e.clientY);
+    const path = el("path", { d: `M ${p.x} ${p.y}`, fill: "none", stroke: document.getElementById("pen-color").value, "stroke-width": document.getElementById("pen-width").value, "stroke-linecap": "round", "stroke-linejoin": "round" }, document.getElementById("layer-draw"));
+    drawHistory.push(path);
+    const move = (ev) => { const np = clientToSvg(ev.clientX, ev.clientY); path.setAttribute("d", path.getAttribute("d") + ` L ${np.x} ${np.y}`); };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  } else if (activeTool === "wire") {
+    const p = clientToSvg(e.clientX, e.clientY);
+    if (!wireStart) wireStart = p;
+    else { const line = el("path", { d: `M ${wireStart.x} ${wireStart.y} L ${p.x} ${wireStart.y} L ${p.x} ${p.y}`, fill: "none", stroke: "#38bdf8", "stroke-width": 4, "stroke-linecap": "round" }, document.getElementById("layer-wires")); line.addEventListener("click", (ev) => { if (activeTool === "cut" || activeTool === "erase") { ev.stopPropagation(); line.remove(); playClick(320, 0.05); } }); drawHistory.push(line); wireStart = null; playClick(760, 0.05); }
+  } else if (activeTool === "text") { openTextModal(clientToSvg(e.clientX, e.clientY)); }
+  else if (activeTool === "select") { selectedSmd = null; document.getElementById("sel-bar").classList.remove("show"); }
+});
+function undoDrawing() { const last = drawHistory.pop(); if (last) last.remove(); playClick(); }
+function clearDrawings() { ["layer-draw", "layer-wires", "layer-placed-smd", "layer-texts"].forEach(id => document.getElementById(id).innerHTML = ""); drawHistory = []; selectedSmd = null; document.getElementById("sel-bar").classList.remove("show"); playClick(300, 0.06); }
+function placeSMD(type) {
+  const g = el("g", { transform: "translate(960,240) scale(1) rotate(0)", style: "cursor:move;" }, document.getElementById("layer-placed-smd"));
+  g.dataset.x = 960; g.dataset.y = 240; g.dataset.s = 1; g.dataset.r = 0; g.dataset.type = type;
+  if (type === "C") { el("rect", { x: -24, y: -14, width: 48, height: 28, rx: 4, fill: "#eab308", stroke: "#0f172a", "stroke-width": 2 }, g); el("rect", { x: -24, y: -14, width: 10, height: 28, rx: 2, fill: "#e2e8f0" }, g); el("rect", { x: 14, y: -14, width: 10, height: 28, rx: 2, fill: "#e2e8f0" }, g); el("text", { "text-anchor": "middle", dy: 6, "font-size": 16, "font-weight": 900, fill: "#111" }, g).textContent = "C"; }
+  else if (type === "R" || type === "L" || type === "D") { el("rect", { x: -24, y: -14, width: 48, height: 28, rx: 4, fill: "#111827", stroke: "#64748b", "stroke-width": 2 }, g); el("rect", { x: -24, y: -14, width: 9, height: 28, rx: 2, fill: "#e2e8f0" }, g); el("rect", { x: 15, y: -14, width: 9, height: 28, rx: 2, fill: "#e2e8f0" }, g); el("text", { "text-anchor": "middle", dy: 5, "font-size": 15, "font-weight": 900, fill: "#fff" }, g).textContent = type === "D" ? "→|" : type; }
+  else if (type === "TP") { el("circle", { r: 12, fill: "#0f172a", stroke: "#fbbf24", "stroke-width": 3 }, g); el("circle", { r: 4, fill: "#fde047" }, g); }
+  else { el("rect", { x: -32, y: -22, width: 64, height: 44, rx: 6, fill: "#14171d", stroke: "#64748b", "stroke-width": 2 }, g); el("circle", { cx: -22, cy: -12, r: 3, fill: "#fff" }, g); el("text", { "text-anchor": "middle", dy: 6, "font-size": 14, "font-weight": 800, fill: "#fff" }, g).textContent = type; }
+  g.addEventListener("pointerdown", (e) => {
+    e.stopPropagation(); if (activeTool === "erase" || activeTool === "cut") { g.remove(); playClick(300, 0.05); return; }
+    selectedSmd = g; document.getElementById("sel-name").textContent = type; document.getElementById("sel-bar").classList.add("show");
+    const sp = clientToSvg(e.clientX, e.clientY), ox = sp.x - Number(g.dataset.x), oy = sp.y - Number(g.dataset.y);
+    const move = (ev) => { const np = clientToSvg(ev.clientX, ev.clientY); g.dataset.x = np.x - ox; g.dataset.y = np.y - oy; applySmdTransform(g); };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  });
+  drawHistory.push(g); playClick(780, 0.05);
+}
+function applySmdTransform(g) { g.setAttribute("transform", `translate(${g.dataset.x},${g.dataset.y}) scale(${g.dataset.s}) rotate(${g.dataset.r})`); }
+function scaleSelected(d) { if (!selectedSmd) return; selectedSmd.dataset.s = Math.max(0.4, Math.min(3, Number(selectedSmd.dataset.s) + d)); applySmdTransform(selectedSmd); }
+function rotateSelected() { if (!selectedSmd) return; selectedSmd.dataset.r = (Number(selectedSmd.dataset.r) + 90) % 360; applySmdTransform(selectedSmd); }
+function deleteSelected() { if (!selectedSmd) return; selectedSmd.remove(); selectedSmd = null; document.getElementById("sel-bar").classList.remove("show"); }
+
+buildTestPoints();
+buildDots();
+setStep(1);
+</script>
+</body>
+</html>

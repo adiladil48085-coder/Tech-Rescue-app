@@ -1,0 +1,11 @@
+@media (max-width: 960px) {
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%);
+  }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .topbar-search { min-width: 140px; }
+}
+@media (min-width: 1600px) {
+  .content-area { padding: 28px 36px; }
+  .page-title { font-size: 1.65rem; }
+}

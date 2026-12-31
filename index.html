@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight-black">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TECH RESCUE — Desktop Teaching &amp; Management System</title>
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="assets/icons/tr-logo.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <button id="btnExitPresentation" class="btn btn-primary presentation-exit-fab">Exit TV Mode (Esc)</button>
+
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-header">
+        <img id="sidebarBrandLogo" class="brand-logo" src="assets/icons/tr-logo.svg" alt="TECH RESCUE Logo" />
+        <div class="brand-text">
+          <div id="sidebarBrandName" class="brand-name">TECH RESCUE</div>
+          <div id="sidebarBrandSub" class="brand-sub">Desktop Teaching System</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard">🏠 <span class="nav-label">Dashboard</span></button>
+        <button class="nav-item" data-view="lessons">📘 <span class="nav-label">HTML Lessons (18)</span></button>
+        <button class="nav-item" data-view="viewer">🖥️ <span class="nav-label">Smartboard Viewer</span></button>
+        <button class="nav-item" data-view="folders">📂 <span class="nav-label">Folders &amp; Categories</span></button>
+        <button class="nav-item" data-view="files">📁 <span class="nav-label">File Manager</span></button>
+        <button class="nav-item" data-view="doc-viewer">📄 <span class="nav-label">Document Viewer</span></button>
+        <button class="nav-item" data-view="notes">📝 <span class="nav-label">Notepad</span></button>
+        <button class="nav-item" data-view="shortcuts">⚡ <span class="nav-label">Shortcuts</span></button>
+        <button class="nav-item" data-view="themes">🎨 <span class="nav-label">Color Themes</span></button>
+        <button class="nav-item" data-view="dash-editor">🛠️ <span class="nav-label">Dashboard Editor</span></button>
+        <button class="nav-item" data-view="branding">🏷️ <span class="nav-label">App Branding</span></button>
+        <button class="nav-item" data-view="profile">👤 <span class="nav-label">User Profile</span></button>
+        <button class="nav-item" data-view="backup">💾 <span class="nav-label">Backup &amp; Restore</span></button>
+        <button class="nav-item" data-view="trash">🗑️ <span class="nav-label">Trash</span></button>
+        <button class="nav-item" data-view="activity">🕒 <span class="nav-label">Activity Log</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span id="netDot" class="status-dot"></span>
+          <span id="netText" class="sidebar-footer-text">Online (Local-First)</span>
+        </div>
+        <div id="saveStatusText" class="sidebar-footer-text">Ready</div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btnToggleSidebar" class="btn btn-sm">☰</button>
+          <button id="btnNavBack" class="btn btn-sm">←</button>
+          <button id="btnNavForward" class="btn btn-sm">→</button>
+          <div class="topbar-search">
+            <span>🔎</span>
+            <input id="globalSearchInput" type="search" placeholder="Search lessons, notes, files... (Ctrl+K)" />
+          </div>
+          <button id="btnRunSearch" class="btn btn-sm">Search</button>
+        </div>
+        <div class="topbar-right">
+          <button id="btnPresentTop" class="btn btn-primary btn-sm">📺 TV Mode</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="page-header">
+            <div>
+              <h1 id="dashTitle" class="page-title">TECH RESCUE Teaching Command Center</h1>
+              <p id="dashSubtitle" class="page-subtitle">Chip-Level Mobile Repairing Curriculum &amp; Smartboard Library</p>
+            </div>
+            <div id="dashProfilePreview" class="pill">Instructor</div>
+          </div>
+
+          <div id="dashBanner" class="card" style="margin-bottom:18px;border-left:4px solid var(--accent);">
+            <strong id="dashWelcome">Welcome back, Instructor.</strong>
+            <p id="dashDescription" style="margin:6px 0 0;color:var(--text-secondary);"></p>
+          </div>
+
+          <div id="w-kpis" class="kpi-grid">
+            <div class="card"><div class="kpi-label">Categories</div><div id="kpiCategories" class="kpi-value">0</div></div>
+            <div class="card"><div class="kpi-label">HTML Lessons</div><div id="kpiLessons" class="kpi-value">0</div></div>
+            <div class="card"><div class="kpi-label">Uploaded Files</div><div id="kpiFiles" class="kpi-value">0</div></div>
+            <div class="card"><div class="kpi-label">Notes</div><div id="kpiNotes" class="kpi-value">0</div></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div id="w-shortcuts" class="card">
+              <h3 class="widget-title" style="margin-top:0;">Quick Access Shortcuts</h3>
+              <div id="dashShortcutsList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+            </div>
+            <div id="w-sections" class="card">
+              <h3 class="widget-title" style="margin-top:0;">Curriculum Sections</h3>
+              <div id="dashSectionsList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div id="w-recent" class="card">
+              <h3 class="widget-title" style="margin-top:0;">Recently Opened Lessons</h3>
+              <div id="dashRecentList"></div>
+            </div>
+            <div id="w-favorites" class="card">
+              <h3 class="widget-title" style="margin-top:0;">Favorite Materials</h3>
+              <div id="dashFavoritesList"></div>
+            </div>
+          </div>
+
+          <div id="w-activity" class="card">
+            <h3 class="widget-title" style="margin-top:0;">Recent Activity</h3>
+            <div id="dashActivityList"></div>
+          </div>
+        </section>
+
+        <!-- LESSONS -->
+        <section id="view-lessons" class="view-section">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title">Original HTML Smartboard Lessons</h2>
+              <p class="page-subtitle">All 18 original files are preserved untouched with original SVG diagrams and scripts.</p>
+            </div>
+            <select id="lessonSectionFilter">
+              <option value="">All Sections</option>
+            </select>
+          </div>
+          <div id="lessonsGrid" class="grid-3"></div>
+        </section>
+
+        <!-- VIEWER -->
+        <section id="view-viewer" class="view-section">
+          <div class="viewer-toolbar">
+            <div>
+              <strong id="viewerTitle">Select a lesson</strong>
+              <span id="viewerCategory" class="pill">Section</span>
+              <div id="viewerBreadcrumbs" style="font-size:0.78rem;color:var(--text-secondary);"></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="btnViewerReload" class="btn btn-sm">Reload</button>
+              <button id="btnViewerPresent" class="btn btn-primary btn-sm">TV Presentation</button>
+              <button id="btnViewerHome" class="btn btn-sm">Home</button>
+            </div>
+          </div>
+          <div class="viewer-frame-wrap">
+            <iframe id="lessonIframe" title="Original HTML Smartboard Viewer"></iframe>
+          </div>
+        </section>
+
+        <!-- FOLDERS -->
+        <section id="view-folders" class="view-section">
+          <div class="page-header">
+            <h2 class="page-title">Category Folders &amp; Color System</h2>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="form-grid">
+              <div class="form-group"><label>Folder Name</label><input id="newFolderName" placeholder="e.g. Audio Section" /></div>
+              <div class="form-group">
+                <label>Category Color</label>
+                <select id="newFolderColor">
+                  <option value="cat-color-cyan">Cyan (Charging)</option>
+                  <option value="cat-color-blue">Electric Blue (Power)</option>
+                  <option value="cat-color-purple">Purple (Display)</option>
+                  <option value="cat-color-green">Green (Network)</option>
+                  <option value="cat-color-orange">Orange (Audio)</option>
+                  <option value="cat-color-pink">Pink (Camera)</option>
+                  <option value="cat-color-teal">Teal (Electronics)</option>
+                  <option value="cat-color-yellow">Yellow (Circuits)</option>
+                  <option value="cat-color-red">Red (Software)</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Icon</label><input id="newFolderIcon" value="📁" /></div>
+              <div class="form-group"><label>Description</label><input id="newFolderDesc" placeholder="Short description" /></div>
+            </div>
+            <button id="btnCreateFolder" class="btn btn-primary">Create Folder</button>
+          </div>
+          <div id="foldersGrid" class="grid-3"></div>
+        </section>
+
+        <!-- FILES -->
+        <section id="view-files" class="view-section">
+          <div class="page-header">
+            <h2 class="page-title">File Upload &amp; Download Manager</h2>
+            <select id="uploadFolderSelect"></select>
+          </div>
+          <div id="uploadDropzone" class="dropzone">
+            <strong>Drag &amp; drop files here or click to upload</strong>
+            <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">HTML, PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, CSV, TXT, MD, Images, Audio, Video (IndexedDB)</div>
+            <input id="fileUploadInput" type="file" multiple hidden />
+          </div>
+          <progress id="uploadProgressBar" value="0" max="100" style="width:100%;margin-bottom:14px;"></progress>
+          <div class="card table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Type</th><th>Folder</th><th>Size</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody id="filesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- DOC VIEWER -->
+        <section id="view-doc-viewer" class="view-section">
+          <div class="page-header"><h2 class="page-title">Document &amp; Media Viewer</h2></div>
+          <div id="docPreviewContainer" class="card"><p>Select a file from File Manager to preview.</p></div>
+        </section>
+
+        <!-- NOTES -->
+        <section id="view-notes" class="view-section">
+          <div class="page-header">
+            <h2 class="page-title">Advanced Teaching Notepad</h2>
+            <div style="display:flex;gap:8px;">
+              <button id="btnNewNote" class="btn">New Note</button>
+              <button id="btnSaveNote" class="btn btn-primary">Save Note</button>
+              <button id="btnExportNoteMd" class="btn">Export MD</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="form-group"><label>Search Notes</label><input id="noteSearchInput" placeholder="Filter notes..." /></div>
+              <div id="notesList"></div>
+            </div>
+            <div class="card">
+              <div class="form-grid">
+                <div class="form-group"><label>Title</label><input id="noteTitle" placeholder="e.g. Charging Section" /></div>
+                <div class="form-group"><label>Category</label><input id="noteCategory" value="Mobile Hardware" /></div>
+              </div>
+              <div class="form-group"><label>Tags (comma separated)</label><input id="noteTags" placeholder="VBUS, OVP, BQ25890H" /></div>
+              <div class="editor-toolbar">
+                <button class="btn btn-sm" data-cmd="bold"><b>B</b></button>
+                <button class="btn btn-sm" data-cmd="italic"><i>I</i></button>
+                <button class="btn btn-sm" data-cmd="underline"><u>U</u></button>
+                <button class="btn btn-sm" data-cmd="insertUnorderedList">• List</button>
+                <button class="btn btn-sm" data-cmd="insertOrderedList">1. List</button>
+              </div>
+              <div id="noteEditor" class="editor-canvas" contenteditable="true"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SHORTCUTS -->
+        <section id="view-shortcuts" class="view-section">
+          <div class="page-header"><h2 class="page-title">Shortcuts &amp; Keybindings</h2></div>
+          <div class="card" style="margin-bottom:16px;">
+            <h3 style="margin-top:0;">Add Web / Reference Shortcut</h3>
+            <div class="form-grid">
+              <div class="form-group"><label>Name</label><input id="scName" placeholder="Circuit Reference" /></div>
+              <div class="form-group"><label>URL</label><input id="scUrl" placeholder="https://..." /></div>
+              <div class="form-group"><label>Icon</label><input id="scIcon" value="🔗" /></div>
+              <div class="form-group"><label>Description</label><input id="scDesc" placeholder="Notes" /></div>
+            </div>
+            <button id="btnAddShortcut" class="btn btn-primary">Add Shortcut</button>
+          </div>
+          <div id="webShortcutsList" style="margin-bottom:16px;"></div>
+          <div class="card table-wrap">
+            <h3 style="margin-top:0;">Keyboard Shortcuts Reference</h3>
+            <table><thead><tr><th>Action</th><th>Shortcut</th></tr></thead><tbody id="keybindsTableBody"></tbody></table>
+          </div>
+        </section>
+
+        <!-- THEMES -->
+        <section id="view-themes" class="view-section">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title">Five Manual Color Themes</h2>
+              <p class="page-subtitle">Instant theme switching independent of category folder colors and original HTML lessons.</p>
+            </div>
+          </div>
+          <div id="themesGrid" class="grid-3"></div>
+        </section>
+
+        <!-- DASHBOARD EDITOR -->
+        <section id="view-dash-editor" class="view-section">
+          <div class="page-header"><h2 class="page-title">Dashboard Home Screen Editor</h2></div>
+          <div class="card">
+            <div class="form-grid">
+              <div class="form-group"><label>Dashboard Title</label><input id="editDashTitle" /></div>
+              <div class="form-group"><label>Dashboard Subtitle</label><input id="editDashSubtitle" /></div>
+            </div>
+            <div class="form-group"><label>Welcome Message</label><input id="editDashWelcome" /></div>
+            <div class="form-group"><label>Description Text</label><textarea id="editDashDesc"></textarea></div>
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+              <input id="editDashBanner" type="checkbox" /> Show Welcome Banner
+            </label>
+            <div style="display:flex;gap:8px;">
+              <button id="btnSaveDashEditor" class="btn btn-primary">Save Dashboard Layout</button>
+              <button id="btnResetDashEditor" class="btn">Restore Default</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- BRANDING -->
+        <section id="view-branding" class="view-section">
+          <div class="page-header"><h2 class="page-title">Application Branding</h2></div>
+          <div class="card">
+            <div class="form-grid">
+              <div class="form-group"><label>Application Name</label><input id="brandAppName" /></div>
+              <div class="form-group"><label>Subtitle</label><input id="brandSubtitle" /></div>
+              <div class="form-group"><label>Browser Page Title</label><input id="brandPageTitle" /></div>
+              <div class="form-group"><label>Upload Logo</label><input id="brandLogoInput" type="file" accept="image/*" /></div>
+            </div>
+            <div class="form-group"><label>Description</label><textarea id="brandDescription"></textarea></div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+              <img id="brandLogoPreview" src="assets/icons/tr-logo.svg" alt="Logo preview" style="width:56px;height:56px;border-radius:10px;" />
+              <div style="display:flex;gap:8px;">
+                <button id="btnSaveBranding" class="btn btn-primary">Save Branding</button>
+                <button id="btnResetBranding" class="btn">Restore Default</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="view-profile" class="view-section">
+          <div class="page-header"><h2 class="page-title">User Profile Management</h2></div>
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+              <img id="profPhotoPreview" src="assets/icons/tr-logo.svg" alt="Profile Photo" style="width:72px;height:72px;border-radius:50%;object-fit:cover;" />
+              <input id="profPhotoInput" type="file" accept="image/*" />
+            </div>
+            <div class="form-grid">
+              <div class="form-group"><label>Full Name</label><input id="profFullName" /></div>
+              <div class="form-group"><label>Display Name</label><input id="profDisplayName" /></div>
+              <div class="form-group"><label>Professional Title</label><input id="profTitle" /></div>
+              <div class="form-group"><label>Mobile Number</label><input id="profMobile" /></div>
+              <div class="form-group"><label>WhatsApp Number</label><input id="profWhatsapp" /></div>
+              <div class="form-group"><label>Email Address</label><input id="profEmail" /></div>
+            </div>
+            <div class="form-group"><label>Short Bio</label><textarea id="profBio"></textarea></div>
+            <div class="form-group"><label>Additional Information</label><textarea id="profExtra"></textarea></div>
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+              <input id="profLocalOnly" type="checkbox" checked /> Keep profile information local only (do not publish)
+            </label>
+            <div style="display:flex;gap:8px;">
+              <button id="btnSaveProfile" class="btn btn-primary">Save Profile</button>
+              <button id="btnResetProfile" class="btn">Reset Profile</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- BACKUP -->
+        <section id="view-backup" class="view-section">
+          <div class="page-header"><h2 class="page-title">Backup &amp; Restore</h2></div>
+          <div class="card">
+            <p style="color:var(--text-secondary);">Export or restore your folders, file metadata, notes, shortcuts, branding, profile, and theme configuration.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="btnExportBackup" class="btn btn-primary">Export Backup (JSON)</button>
+              <button id="btnImportBackup" class="btn">Restore Backup (JSON)</button>
+              <input id="backupFileInput" type="file" accept=".json,application/json" hidden />
+            </div>
+          </div>
+        </section>
+
+        <!-- TRASH -->
+        <section id="view-trash" class="view-section">
+          <div class="page-header"><h2 class="page-title">Trash / Recently Deleted</h2></div>
+          <div id="trashList"></div>
+        </section>
+
+        <!-- ACTIVITY -->
+        <section id="view-activity" class="view-section">
+          <div class="page-header">
+            <h2 class="page-title">Activity History</h2>
+            <button id="btnClearActivity" class="btn btn-danger btn-sm">Clear History</button>
+          </div>
+          <div class="card table-wrap">
+            <table><thead><tr><th>Time</th><th>Type</th><th>Description</th></tr></thead><tbody id="activityTableBody"></tbody></table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
