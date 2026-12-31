@@ -43,6 +43,11 @@
     const norm = v => String(v || "").trim().toLowerCase();
     const cleanPath = p => String(p || "").replace(/^\/+/, "");
 
+    function openCategoryInSameTab(catKey, catName) {
+      const nextUrl = `category.html?cat=${encodeURIComponent(catKey)}&name=${encodeURIComponent(catName)}`;
+      location.assign(nextUrl);
+    }
+
     function openLesson(title, rawUrl) {
       const box = document.getElementById("viewerBox");
       const frame = document.getElementById("lessonFrame");
@@ -77,15 +82,27 @@
         list.innerHTML = filtered.map((f, i) => {
           const name = f.title || f.name || f.file || ("Lesson " + (i + 1));
           const url = f.url || f.path || f.src || "";
-          return `<div class="item">
+          const isFolder = f.type === "folder" || Boolean(f.isFolder) || String(url).endsWith("/");
+          const folderCat = norm(f.cat || f.category || f.section || f.folder || name);
+          return `<div class="item" data-folder="${isFolder ? "1" : "0"}" data-cat="${encodeURIComponent(folderCat)}" data-title="${encodeURIComponent(name)}" data-url="${encodeURIComponent(url)}">
             <div><strong>${name}</strong><div style="font-size:12px;color:#666">${url}</div></div>
-            <button class="open" type="button" data-title="${encodeURIComponent(name)}" data-url="${encodeURIComponent(url)}">Open</button>
+            <button class="open" type="button" data-folder="${isFolder ? "1" : "0"}" data-cat="${encodeURIComponent(folderCat)}" data-title="${encodeURIComponent(name)}" data-url="${encodeURIComponent(url)}">${isFolder ? "Open Section" : "Open"}</button>
           </div>`;
         }).join("");
 
         list.querySelectorAll(".open").forEach(btn => {
           btn.addEventListener("click", () => {
-            openLesson(decodeURIComponent(btn.dataset.title), decodeURIComponent(btn.dataset.url));
+            const title = decodeURIComponent(btn.dataset.title);
+            const url = decodeURIComponent(btn.dataset.url);
+            if (btn.dataset.folder === "1") {
+              openCategoryInSameTab(decodeURIComponent(btn.dataset.cat), title);
+              return;
+            }
+            if (/\.html?(\?|#|$)/i.test(url) || !url.includes(".")) {
+              openLesson(title, url);
+              return;
+            }
+            location.assign(url);
           });
         });
       })
