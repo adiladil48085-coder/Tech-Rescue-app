@@ -1,18 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Tech Rescue TR Logo">
   <defs>
-    <linearGradient id="trGrad" x1="16" y1="24" x2="112" y2="104" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e2e8f0"/>
-      <stop offset="50%" stop-color="#22d3ee"/>
-      <stop offset="100%" stop-color="#0284c7"/>
+    <linearGradient id="trCyanBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="55%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#0284c7" />
     </linearGradient>
   </defs>
-  <rect x="6" y="6" width="116" height="116" rx="24" fill="#0f172a" stroke="#0ea5e9" stroke-width="3"/>
-  <path d="M16 48H34M16 64H34M16 80H34" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/>
-  <circle cx="15" cy="48" r="3.5" fill="#22d3ee"/>
-  <circle cx="15" cy="64" r="3.5" fill="#22d3ee"/>
-  <circle cx="15" cy="80" r="3.5" fill="#22d3ee"/>
-  <path d="M34 bc1qn7vc5w2njc29rrnjr9xxkva89u4fsse8495ccl" fill="#f8fafc"/>
-  <path d="M72 34H96C106 34 112 40 112 49C112 57 107 62 100 64L114 96H99L87 67H84V96H72V34ZM84 45V57H95C99 57 101 55 101 51C101 47 99 45 95 45H84Z" fill="url(#trGrad)"/>
-  <path d="M62 84L82 64" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="84" cy="62" r="6" stroke="#e2e8f0" stroke-width="3.5" fill="#0f172a"/>
+
+  
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="#11161d" stroke="#06b6d4" stroke-width="4" />
+
+  
+  <g stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M18 52 H34 L40 58 H47" />
+    <circle cx="16.5" cy="52" r="3" fill="#11161d" />
+    <path d="M18 66 H47" />
+    <circle cx="16.5" cy="66" r="3" fill="#11161d" />
+    <path d="M24 80 H35 L41 74 H47" />
+    <circle cx="22.5" cy="80" r="3" fill="#11161d" />
+  </g>
+
+  
+  <path d="M36 34 H82 V46 H65 V94 H53 V46 H36 Z" fill="#f8fafc" />
+
+  
+  <path d="M68 34 H95 C106 34 113 41 113 51 C113 59 108 65 100 67 L114 94 H99 L87 70 H80 V94 H68 Z M80 46 V59 H94 C99 59 101 56 101 52.5 C101 49 99 46 94 46 Z" fill="url(#trCyanBlue)" />
+
+  
+  <path d="M64 78 L84 58 C84 54 87 51 91 51 C93 51 94.5 51.6 95.8 52.6 L90.8 57.6 L94.4 61.2 L99.4 56.2 C100.4 57.5 101 59 101 61 C101 65 98 68 94 68 L74 88 C74 92 71 95 67 95 C65 95 63.5 94.4 62.2 93.4 L67.2 88.4 L63.6 84.8 L58.6 89.8 C57.6 88.5 57 87 57 85 C57 81 60 78 64 78 Z" fill="#e2e8f0" opacity="0.92" />
 </svg>
