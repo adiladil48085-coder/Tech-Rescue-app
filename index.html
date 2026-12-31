@@ -375,5 +375,66 @@
 
   <div id="toastContainer" class="toast-container"></div>
   <script type="module" src="js/app.js"></script>
+
+  <!-- Safe Folder Card -> category.html Bridge (preserves Rename/Delete & all existing JS) -->
+  <script>
+    (function () {
+      const foldersGrid = document.getElementById("foldersGrid");
+      if (!foldersGrid) return;
+
+      const slugMap = {
+        "charging section": "charging",
+        "power section": "power",
+        "display section": "display",
+        "network section": "network",
+        "communication protocol": "communication",
+        "on - off section": "on-off",
+        "audio section": "audio",
+        "camera section": "camera",
+        "softwer": "software",
+        "software": "software"
+      };
+
+      function getCategorySlug(card) {
+        const attr = card.getAttribute("data-category") || card.dataset.category || card.dataset.folder || card.dataset.id;
+        if (attr) return attr.trim().toLowerCase();
+
+        const text = (card.textContent || "").toLowerCase();
+        for (const [label, slug] of Object.entries(slugMap)) {
+          if (text.includes(label)) return slug;
+        }
+        const firstLine = (card.innerText || "").split("\n")[0].trim().toLowerCase();
+        return firstLine.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "all";
+      }
+
+      function getCategoryName(card, fallback) {
+        const heading = card.querySelector("h3, h4, .folder-title, .card-title, strong");
+        const raw = (heading ? heading.textContent : (card.innerText || "").split("\n")[0] || fallback).trim();
+        return raw.replace(/^[^\p{L}\p{N}]+/u, "").trim() || fallback;
+      }
+
+      foldersGrid.addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target) return;
+
+        // Keep Rename, Delete, edit, or explicit action buttons working as before
+        const actionBtn = target.closest("button, a, [data-action]");
+        if (actionBtn) {
+          const btnText = (actionBtn.textContent || "").trim().toLowerCase();
+          if (btnText === "rename" || btnText === "delete" || actionBtn.dataset.action) {
+            return;
+          }
+        }
+
+        const card = target.closest(".card, .folder-card, [data-folder-id], [data-category]");
+        if (!card || !foldersGrid.contains(card)) return;
+
+        const slug = getCategorySlug(card);
+        const name = getCategoryName(card, slug);
+        const url = `category.html?cat=${encodeURIComponent(slug)}&name=${encodeURIComponent(name)}`;
+        window.location.href = url;
+      }, true);
+    })();
+  </script>
 </body>
 </html>
